@@ -6,7 +6,31 @@
   const params = new URLSearchParams(location.search);
   const product = A.findProduct(params.get('id'));
   const requiresSize = !product.sizes.includes('ONE SIZE');
-  const state = { size: requiresSize ? '' : 'ONE SIZE', quantity: 1, galleryIndex: 0 };
+  const state = { size: requiresSize ? '' : 'ONE SIZE', quantity: 1, galleryIndex: 0, galleryImages: [...product.images] };
+
+  const galleryMarkup = (images) => `
+    <div class="product-gallery__stage">
+      <button class="product-gallery__item" type="button" data-gallery-image="0" aria-label="Open product image">
+        <img data-main-product-image src="${images[0]}" alt="${UI.escapeHTML(product.name)}, ${galleryAlt(0)}" fetchpriority="high" decoding="async" />
+        <span class="product-gallery__zoom">${UI.ICONS.plus}</span>
+      </button>
+    </div>
+    ${images.length > 1 ? `<div class="product-gallery__thumbs">${images.map((image,index) => `<button class="product-gallery__thumb ${index===0?'is-active':''}" type="button" data-gallery-thumb-index="${index}" aria-label="Show ${galleryAlt(index)}"><img src="${image}" alt="${galleryAlt(index)}"></button>`).join('')}</div>` : ''}
+    <div class="mobile-gallery-pagination" aria-hidden="true"><span data-mobile-gallery-index>1</span> / ${images.length}</div>`;
+
+  const bindGallery = () => {
+    const gallery = document.querySelector('.product-gallery');
+    gallery.querySelector('[data-gallery-image]')?.addEventListener('click', event => openGallery(Number(event.currentTarget.dataset.galleryImage), event.currentTarget));
+    gallery.querySelectorAll('[data-gallery-thumb-index]').forEach(thumb => thumb.addEventListener('click', () => {
+      const index = Number(thumb.dataset.galleryThumbIndex);
+      const mainImage = gallery.querySelector('[data-main-product-image]');
+      mainImage.src = state.galleryImages[index];
+      mainImage.alt = `${product.name}, ${galleryAlt(index)}`;
+      gallery.querySelector('[data-gallery-image]').dataset.galleryImage = String(index);
+      gallery.querySelectorAll('[data-gallery-thumb-index]').forEach(item => item.classList.toggle('is-active', item === thumb));
+      gallery.querySelector('[data-mobile-gallery-index]').textContent = index + 1;
+    }));
+  };
 
   const renderProduct = () => {
     document.title = `${product.name} | PATELIS CLOTHING`;
@@ -23,12 +47,7 @@
 
       <section class="product-experience">
         <div class="product-gallery" aria-label="Product images">
-          ${product.images.map((image, index) => `
-            <button class="product-gallery__item" type="button" data-gallery-image="${index}" aria-label="Open image ${index + 1} of ${product.images.length}">
-              <img src="${image}" alt="${UI.escapeHTML(product.name)}, ${galleryAlt(index)}" ${index === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" />
-              <span class="product-gallery__zoom">${UI.ICONS.plus}</span>
-            </button>`).join('')}
-          <div class="mobile-gallery-pagination" aria-hidden="true"><span data-mobile-gallery-index>1</span> / ${product.images.length}</div>
+          ${galleryMarkup(state.galleryImages)}
         </div>
 
         <aside class="purchase-panel" aria-labelledby="product-title">
@@ -37,13 +56,13 @@
           </div>
           <h1 id="product-title">${UI.escapeHTML(product.name)}</h1>
           <p class="product-style">Style ${UI.escapeHTML(product.style)}</p>
-          <div class="product-price"><strong>${A.formatPrice(product.price)}</strong>${product.compareAt ? `<s>${A.formatPrice(product.compareAt)}</s>` : ''}</div>
+          <div class="product-price"><strong data-total-price>${A.formatPrice(product.price)}</strong>${product.compareAt ? `<s>${A.formatPrice(product.compareAt)}</s>` : ''}</div>
           <p class="tax-note">Final delivery charges and taxes are confirmed at checkout.</p>
 
           <section class="purchase-group color-group" aria-labelledby="color-heading">
             <div class="purchase-group__heading"><h2 id="color-heading">Color: ${UI.escapeHTML(product.color)}</h2></div>
             <div class="color-swatches" role="radiogroup" aria-label="Color">
-              ${(product.variants || [{color:product.color,hex:product.colorHex,image:product.image}]).map((variant,index) => `<a class="color-swatch ${index===0?'is-selected':''}" href="${variant.image}" data-product-variant="${variant.image}" data-variant-color="${UI.escapeHTML(variant.color)}" role="radio" aria-checked="${index===0}" title="${UI.escapeHTML(variant.color)}" style="--swatch:${variant.hex}"><img src="${variant.image}" alt="${UI.escapeHTML(variant.color)}" /></a>`).join('')}
+              ${(product.variants || [{color:product.color,hex:product.colorHex,image:product.image}]).map((variant,index) => `<button class="color-swatch ${variant.color===product.color?'is-selected':''}" type="button" data-product-variant="${variant.image}" data-variant-color="${UI.escapeHTML(variant.color)}" role="radio" aria-checked="${variant.color===product.color}" title="${UI.escapeHTML(variant.color)}" style="--swatch:${variant.hex}"><img src="${variant.image}" alt="" /><span>${UI.escapeHTML(variant.color)}</span></button>`).join('')}
             </div>
           </section>
 
@@ -92,7 +111,7 @@
       </section>
 
       <div class="mobile-purchase-bar" data-mobile-purchase-bar>
-        <div><span>${UI.escapeHTML(product.name)}</span><strong>${A.formatPrice(product.price)}</strong></div>
+        <div><span>${UI.escapeHTML(product.name)}</span><strong data-mobile-total>${A.formatPrice(product.price)}</strong></div>
         <button class="button button--black" type="button" data-mobile-add>Add to bag</button>
       </div>
     `;
@@ -100,7 +119,13 @@
     wireProduct();
   };
 
-  const galleryAlt = (index) => ['front view', 'alternate styling', 'detail view', 'detail'][index] || `view ${index + 1}`;
+  const galleryAlt = (index) => ['front view', 'back view', 'detail view', 'detail'][index] || `view ${index + 1}`;
+
+  const updateQuantityPrice = () => {
+    const total = A.formatPrice(product.price * state.quantity);
+    document.querySelector('[data-total-price]')?.replaceChildren(document.createTextNode(total));
+    document.querySelector('[data-mobile-total]')?.replaceChildren(document.createTextNode(total));
+  };
 
   const addProduct = (trigger) => {
     if (requiresSize && !state.size) {
@@ -142,7 +167,7 @@
 
   const openShipping = (trigger) => UI.showDrawer({
     title: 'Shipping & returns', id: 'shipping-drawer', content: `
-      <div class="packaging-image"><img src="https://images.unsplash.com/photo-1607082349566-187342175e2f?auto=format&fit=crop&w=1000&q=80" alt="PATELIS CLOTHING packaging" /></div>
+      <div class="packaging-image"><img src="${window.PATELIS_MEDIA.image('shippingPackaging')}" alt="PATELIS CLOTHING packaging" /></div>
       <div class="service-copy"><p class="eyebrow">Packaging</p><h3>Just a nice package</h3><p>Orders are packed in a box with paper wrap. Nothing too fancy.</p></div>
       <div class="service-copy"><p class="eyebrow">Shipping</p><h3>We ship worldwide</h3><p>We ship worldwide. Tracking is sent when the order leaves us.</p></div>
       <div class="service-copy"><p class="eyebrow">Returns</p><h3>30-day returns</h3><p>Send unworn pieces back within 30 days with the tags still on.</p></div>`
@@ -174,28 +199,29 @@
 
   const openSizeGuide = (trigger) => UI.showModal({
     title: 'Size Guide', id: 'size-guide-modal', content: `
-      <p class="form-intro">Use the size options shown on each product. If you need help choosing a fit, contact PATELIS.</p>
-      <div class="size-table-wrap"><table class="size-table"><thead><tr><th>Available sizes</th><th>Design code</th></tr></thead><tbody><tr><td>${product.sizes.join(' · ')}</td><td>${UI.escapeHTML(product.code)}</td></tr></tbody></table></div>`
+      <p class="form-intro">The supplied catalogue lists available sizes but does not include verified garment or body measurements. We have not guessed centimetre values.</p>
+      <div class="size-table-wrap"><table class="size-table"><thead><tr><th>Available size</th><th>Measurement</th></tr></thead><tbody>${product.sizes.map(size => `<tr><td>${UI.escapeHTML(size)}</td><td>To be confirmed</td></tr>`).join('')}</tbody></table></div>
+      <p class="size-guide-note">For an exact fit, compare with a garment you own or contact PATELIS for the measured size chart for style ${UI.escapeHTML(product.code)}.</p>`
   }, trigger);
 
   const openGallery = (startIndex, trigger) => {
     let index = startIndex;
     const content = `
       <div class="media-viewer" data-media-viewer>
-        <div class="media-viewer__stage"><img data-viewer-image src="${product.images[index]}" alt="${UI.escapeHTML(product.name)}, ${galleryAlt(index)}" /></div>
+        <div class="media-viewer__stage"><img data-viewer-image src="${state.galleryImages[index]}" alt="${UI.escapeHTML(product.name)}, ${galleryAlt(index)}" /></div>
         <div class="media-viewer__controls">
-          <button class="icon-button" type="button" data-viewer-prev aria-label="Previous image">${UI.ICONS.arrow}</button>
-          <span><b data-viewer-index>${index + 1}</b> / ${product.images.length}</span>
-          <button class="icon-button" type="button" data-viewer-next aria-label="Next image">${UI.ICONS.arrow}</button>
+          <button class="icon-button" type="button" data-viewer-prev aria-label="Previous image">PREV</button>
+          <span><b data-viewer-index>${index + 1}</b> / ${state.galleryImages.length}</span>
+          <button class="icon-button" type="button" data-viewer-next aria-label="Next image">NEXT</button>
         </div>
-        <div class="media-viewer__thumbs">${product.images.map((image, thumbIndex) => `<button type="button" data-viewer-thumb="${thumbIndex}" class="${thumbIndex === index ? 'is-active' : ''}"><img src="${image}" alt="View ${thumbIndex + 1}" /></button>`).join('')}</div>
+        <div class="media-viewer__thumbs">${state.galleryImages.map((image, thumbIndex) => `<button type="button" data-viewer-thumb="${thumbIndex}" class="${thumbIndex === index ? 'is-active' : ''}"><img src="${image}" alt="View ${thumbIndex + 1}" /></button>`).join('')}</div>
       </div>`;
     const layer = UI.showModal({ title: product.name, content, id: 'media-viewer-modal', extraClass: 'media-viewer-modal' }, trigger);
     const update = (next) => {
-      index = (next + product.images.length) % product.images.length;
+      index = (next + state.galleryImages.length) % state.galleryImages.length;
       const image = layer.querySelector('[data-viewer-image]');
       image.classList.add('is-changing');
-      setTimeout(() => { image.src = product.images[index]; image.alt = `${product.name}, ${galleryAlt(index)}`; image.classList.remove('is-changing'); }, 120);
+      setTimeout(() => { image.src = state.galleryImages[index]; image.alt = `${product.name}, ${galleryAlt(index)}`; image.classList.remove('is-changing'); }, 120);
       layer.querySelector('[data-viewer-index]').textContent = index + 1;
       layer.querySelectorAll('[data-viewer-thumb]').forEach((button) => button.classList.toggle('is-active', Number(button.dataset.viewerThumb) === index));
     };
@@ -209,7 +235,7 @@
   };
 
   const wireProduct = () => {
-    document.querySelectorAll('[data-gallery-image]').forEach((button) => button.addEventListener('click', () => openGallery(Number(button.dataset.galleryImage), button)));
+    bindGallery();
 
     document.querySelectorAll('input[name="product-size"]').forEach((input) => input.addEventListener('change', () => {
       state.size = input.value;
@@ -219,10 +245,12 @@
     document.querySelector('[data-qty-minus]').addEventListener('click', () => {
       state.quantity = Math.max(1, state.quantity - 1);
       document.querySelector('[data-quantity]').textContent = state.quantity;
+      updateQuantityPrice();
     });
     document.querySelector('[data-qty-plus]').addEventListener('click', () => {
       state.quantity = Math.min(product.stock, state.quantity + 1);
       document.querySelector('[data-quantity]').textContent = state.quantity;
+      updateQuantityPrice();
     });
 
     document.querySelector('[data-add-product]').addEventListener('click', (event) => addProduct(event.currentTarget));
@@ -239,20 +267,19 @@
     document.querySelector('[data-size-guide]')?.addEventListener('click', (event) => openSizeGuide(event.currentTarget));
     document.querySelector('[data-scroll-matching]').addEventListener('click', () => document.querySelector('#shop-the-look').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
 
-    const gallery = document.querySelector('.product-gallery');
-    gallery.addEventListener('scroll', () => {
-      if (window.innerWidth >= 768) return;
-      const index = Math.round(gallery.scrollLeft / gallery.clientWidth);
-      document.querySelector('[data-mobile-gallery-index]').textContent = index + 1;
-    }, { passive: true });
+
   };
 
   document.addEventListener('click', (event) => {
     const swatch = event.target.closest('[data-product-variant]');
     if (!swatch) return;
-    event.preventDefault();
-    const mainImage = document.querySelector('.product-gallery img');
-    if (mainImage) mainImage.src = swatch.dataset.productVariant;
+    const source = swatch.dataset.productVariant;
+    const back = source.replace(/-front\\.jpeg$/i, '-back.jpeg');
+    state.galleryImages = /-front\\.jpeg$/i.test(source) && window.PATELIS_MEDIA?.hasImage(back) ? [source, back] : [source];
+    state.galleryIndex = 0;
+    const gallery = document.querySelector('.product-gallery');
+    gallery.innerHTML = galleryMarkup(state.galleryImages);
+    bindGallery();
     document.querySelectorAll('[data-product-variant]').forEach(item => {
       item.classList.toggle('is-selected', item === swatch);
       item.setAttribute('aria-checked', String(item === swatch));

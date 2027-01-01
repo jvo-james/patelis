@@ -13,7 +13,7 @@
     search: `<i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>`,
     user: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 21c.7-4.4 3.2-6.6 7.5-6.6s6.8 2.2 7.5 6.6"/></svg>`,
     close: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>`,
-    arrow: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M14 6l6 6-6 6"/></svg>`,
+    arrow: '',
     chevron: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5 5 5-5"/></svg>`,
     plus: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>`,
     minus: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16"/></svg>`,
@@ -149,14 +149,17 @@
 
   const productCard = (product, options = {}) => {
     const density = options.compact ? ' product-card--compact' : '';
-    const swatches = (product.variants || []).map((variant, index) =>
-      `<button class="product-card__swatch ${index === 0 ? 'is-selected' : ''}" type="button" data-card-swatch="${escapeHTML(variant.image)}" data-color-name="${escapeHTML(variant.color)}" aria-label="${escapeHTML(variant.color)}" title="${escapeHTML(variant.color)}" style="--swatch:${variant.hex}"></button>`
-    ).join('');
+    const swatches = (product.variants || []).map((variant) => {
+      const back = variant.image.replace(/-front\\.jpeg$/i, '-back.jpeg');
+      const pair = /-front\\.jpeg$/i.test(variant.image) && window.PATELIS_MEDIA?.hasImage(back) ? [variant.image, back] : [variant.image];
+      return `<button class="product-card__swatch ${variant.color === product.color ? 'is-selected' : ''}" type="button" data-card-swatch="${escapeHTML(variant.image)}" data-card-images="${escapeHTML(JSON.stringify(pair))}" data-color-name="${escapeHTML(variant.color)}" aria-label="${escapeHTML(variant.color)}" title="${escapeHTML(variant.color)}" style="--swatch:${variant.hex}"></button>`;
+    }).join('');
+    const defaultPair = product.images?.length === 2 && product.images.every(src => /-(front|back)\\.jpeg$/i.test(src)) ? product.images : [product.image];
     return `
       <article class="product-card${density}" data-product-id="${product.id}">
         <div class="product-card__media">
           <a href="product.html?id=${product.id}" class="product-card__image-link" aria-label="${escapeHTML(product.name)}">
-            <img class="product-card__image product-card__image--primary" src="${product.image}" alt="${escapeHTML(product.name)} in ${escapeHTML(product.color)}" loading="lazy" decoding="async" />
+            <img class="product-card__image product-card__image--primary" src="${product.image}" data-auto-images="${escapeHTML(JSON.stringify(defaultPair))}" alt="${escapeHTML(product.name)} in ${escapeHTML(product.color)}" loading="lazy" decoding="async" />
           </a>
         </div>
         <div class="product-card__info">
@@ -167,26 +170,48 @@
       </article>`;
   };
 
+
+  const rotateCardImages = (root = document) => {
+    $$('[data-auto-images]', root).forEach(image => {
+      if (image.dataset.rotationReady) return;
+      if (image._patelisRotationTimer) window.clearInterval(image._patelisRotationTimer);
+      image.dataset.rotationReady = 'true';
+      let pair = [];
+      try { pair = JSON.parse(image.dataset.autoImages || '[]'); } catch {}
+      if (pair.length < 2) return;
+      let index = 0;
+      image._patelisRotationTimer = window.setInterval(() => {
+        if (!image.isConnected) { window.clearInterval(image._patelisRotationTimer); return; }
+        if (image.closest('.product-card')?.matches(':hover, :focus-within')) return;
+        index = (index + 1) % pair.length;
+        image.src = pair[index];
+      }, 3000);
+    });
+  };
+  window.PATELIS_rotateCardImages = rotateCardImages;
+  new MutationObserver(() => rotateCardImages()).observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', () => rotateCardImages());
+
   const renderHeader = () => {
     const shell = $('#site-shell');
     const categories = Object.keys(A.categories);
     const page = document.body.dataset.page;
     const activeCategory = new URLSearchParams(location.search).get('category');
     shell.innerHTML = `
-      <header class="site-header patelis-header">
+      <header class="site-header patelis-header ${page === "home" ? "site-header--home" : ""}">
         <div class="header-bar">
           <div class="header-bar__mobile-left">
             <button class="menu-mark" type="button" data-open-mobile-nav aria-label="Open navigation"><span></span><span></span><small>MENU</small></button>
             <button class="icon-button" type="button" data-open-search aria-label="Search">${ICONS.search}</button>
           </div>
-          <a href="index.html" class="brandmark" aria-label="PATELIS CLOTHING home">PATELIS<span> CLOTHING</span></a>
+          <a href="index.html" class="brandmark" aria-label="PATELIS CLOTHING home"><span class="brandmark__name">PATELIS</span><span class="brandmark__descriptor">CLOTHING</span></a>
           <nav class="desktop-nav" aria-label="Primary navigation">
             ${categories.map(key => `<a href="shop.html?category=${key}" class="nav-link ${activeCategory === key ? 'is-active' : ''}" data-mega="${key}">${A.categories[key].label}</a>`).join('')}
           </nav>
           <div class="header-actions">
             <button type="button" class="header-text-action" data-open-search>Search</button>
             <button type="button" class="bag-button" data-open-cart aria-label="Open bag, ${cartQuantity()} items">
-              ${ICONS.bag}<span class="bag-label">BAG</span><span class="bag-count" data-cart-count>${cartQuantity()}</span>
+              ${ICONS.bag}<span class="bag-count" data-cart-count>${cartQuantity()}</span>
             </button>
           </div>
         </div>

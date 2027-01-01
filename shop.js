@@ -5,11 +5,11 @@
   const UI = window.THE_SET_UI;
   const params = new URLSearchParams(location.search);
   const validCategories = Object.keys(A.categories);
-  const initialCategory = validCategories.includes(params.get('category')) ? params.get('category') : 'joggers';
+  const initialCategory = validCategories.includes(params.get('category')) ? params.get('category') : 'all';
 
   const state = {
     category: initialCategory,
-    visible: 24,
+    visible: initialCategory === 'all' ? A.products.length : 24,
     sort: params.get('sort') || 'new',
     density: UI.storageGet('the_set_grid_density') || 'standard',
     search: params.get('search') || '',
@@ -31,7 +31,7 @@
 
   const getBaseProducts = () => {
     const search = state.search.trim().toLowerCase();
-    const source = search ? A.products : A.productsFor(state.category);
+    const source = search || state.category === 'all' ? A.products : A.productsFor(state.category);
     if (!search) return source;
     return source.filter((product) =>
       [product.name, product.categoryLabel, product.type, product.color, product.material, product.badge]
@@ -59,7 +59,7 @@
   };
 
   const renderShop = () => {
-    const config = A.categories[state.category];
+    const config = A.categories[state.category] || { label: 'Shop all', types: [...new Set(A.products.map(product => product.type))] };
     const main = document.querySelector('#main');
     document.title = `${state.search ? `Search: ${state.search}` : config.label} | PATELIS CLOTHING`;
 
@@ -70,9 +70,9 @@
         <p>${state.search ? 'Stuff that matched your search.' : collectionCopy(state.category)}</p>
       </section>
 
-      <nav class="category-navigation" aria-label="${UI.escapeHTML(config.label)} product categories">
-        <a class="${state.filters.type.size === 0 ? 'is-active' : ''}" href="shop.html?category=${state.category}" aria-current="${state.filters.type.size === 0 ? 'page' : 'false'}">View all</a>
-        ${config.types.map((type) => `<button type="button" class="${state.filters.type.has(type) ? 'is-active' : ''}" data-category-type="${UI.escapeHTML(type)}">${UI.escapeHTML(type)}</button>`).join('')}
+      <nav class="category-navigation category-navigation--editorial" aria-label="Shop categories">
+        <a class="${state.category === 'all' ? 'is-active' : ''}" href="shop.html">All pieces</a>
+        ${validCategories.map(key => { const sample = A.productsFor(key)[0]; return `<a class="${state.category === key ? 'is-active' : ''}" href="shop.html?category=${key}"><img src="${sample?.image || ''}" alt=""><span>${UI.escapeHTML(A.categories[key].label)}</span><small>${A.categoryCounts[key]} PIECES</small></a>`; }).join('')}
       </nav>
 
       <section class="plp-catalog" aria-labelledby="catalog-heading">
@@ -119,7 +119,14 @@
 
     grid.className = `product-grid product-grid--${state.density}`;
     grid.innerHTML = visible.length
-      ? visible.map((product) => UI.productCard(product)).join('')
+      ? visible.map((product, index) => {
+          const card = UI.productCard(product);
+          if (index === 5 || index === 15) {
+            const featureProduct = visible[Math.min(index + 1, visible.length - 1)] || product;
+            return card + `<a class="shop-editorial-tile shop-editorial-tile--${index === 5 ? 'wide' : 'portrait'}" href="shop.html?category=${featureProduct.category}"><img src="${featureProduct.image2 || featureProduct.image}" alt="${UI.escapeHTML(featureProduct.categoryLabel)} editorial"><span><small>THE PATELIS EDIT</small><strong>${UI.escapeHTML(featureProduct.categoryLabel)}</strong></span></a>`;
+          }
+          return card;
+        }).join('')
       : `<div class="empty-results"><h3>No pieces found</h3><p>Nothing matched. Try removing a filter.</p><button class="button button--black" type="button" data-clear-filters>Clear all filters</button></div>`;
 
     document.querySelector('[data-result-count]').textContent = products.length.toLocaleString();
@@ -151,7 +158,7 @@
 
   const clearFilters = () => {
     Object.values(state.filters).forEach((set) => set.clear());
-    state.visible = 24;
+    state.visible = state.category === 'all' ? A.products.length : 24;
     updateCatalog();
   };
 
@@ -203,7 +210,7 @@
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       Object.entries(pending).forEach(([group, set]) => { state.filters[group] = new Set(set); });
-      state.visible = 24;
+      state.visible = state.category === 'all' ? A.products.length : 24;
       UI.closeLayer();
       updateCatalog();
       document.querySelector('[data-product-toolbar]').scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -237,7 +244,7 @@
     layer.querySelector('[data-sort-form]').addEventListener('submit', (event) => {
       event.preventDefault();
       state.sort = new FormData(event.currentTarget).get('sort');
-      state.visible = 24;
+      state.visible = state.category === 'all' ? A.products.length : 24;
       UI.closeLayer();
       updateCatalog();
     });
@@ -252,7 +259,7 @@
           state.filters.type.clear();
           state.filters.type.add(type);
         }
-        state.visible = 24;
+        state.visible = state.category === 'all' ? A.products.length : 24;
         document.querySelectorAll('[data-category-type]').forEach((item) => item.classList.toggle('is-active', state.filters.type.has(item.dataset.categoryType)));
         document.querySelector('.category-navigation a').classList.toggle('is-active', state.filters.type.size === 0);
         updateCatalog();
@@ -279,7 +286,7 @@
       const remove = event.target.closest('[data-remove-filter-value]');
       if (remove) {
         state.filters[remove.dataset.removeFilterGroup].delete(remove.dataset.removeFilterValue);
-        state.visible = 24;
+        state.visible = state.category === 'all' ? A.products.length : 24;
         updateCatalog();
         return;
       }
@@ -292,6 +299,9 @@
         const card = swatch.closest('.product-card');
         const image = card.querySelector('.product-card__image--primary');
         image.src = swatch.dataset.cardSwatch;
+        image.dataset.autoImages = swatch.dataset.cardImages || JSON.stringify([swatch.dataset.cardSwatch]);
+        image.dataset.rotationReady = '';
+        window.PATELIS_rotateCardImages?.(card);
         card.querySelectorAll('.product-card__swatch').forEach(item => item.classList.toggle('is-selected', item === swatch));
         image.alt = `${card.querySelector('.product-card__name').textContent} in ${swatch.dataset.colorName}`;
         return;
