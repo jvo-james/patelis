@@ -70,12 +70,16 @@
         <p>${state.search ? 'Stuff that matched your search.' : collectionCopy(state.category)}</p>
       </section>
 
-      <div class="shop-category-heading"><span>SHOP BY CATEGORY</span><p>Choose a category to filter the pieces.</p></div>
-      <nav class="category-navigation category-navigation--editorial" aria-label="Shop categories">
-        <a class="${state.category === 'all' ? 'is-active' : ''}" href="shop.html"><img src="${A.products.find(product => product.id !== 'cb2601')?.image || ''}" alt=""><span>All pieces</span></a>
-        ${validCategories.map(key => { const sample = A.productsFor(key).find(product => product.id !== 'cb2601') || A.productsFor(key)[0]; return `<a class="${state.category === key ? 'is-active' : ''}" href="shop.html?category=${key}"><img src="${sample?.image || ''}" alt=""><span>${UI.escapeHTML(A.categories[key].label)}</span></a>`; }).join('')}
-      </nav>
-      <p class="category-scroll-hint" aria-hidden="true"><span>SWIPE TO EXPLORE</span><i></i></p>
+      <section class="shop-category-section" aria-label="Shop by category">
+        <div class="shop-category-heading"><span>Women</span><h2>Shop by category</h2></div>
+        <div class="category-strip-wrap">
+          <nav class="category-navigation category-navigation--editorial" aria-label="Shop categories" data-category-strip>
+            <a class="${state.category === 'all' ? 'is-active' : ''}" href="shop.html"><img src="${A.products.find(product => product.id !== 'cb2601')?.image || ''}" alt=""><span>All pieces</span></a>
+            ${validCategories.map(key => { const sample = A.productsFor(key).find(product => product.id !== 'cb2601') || A.productsFor(key)[0]; return `<a class="${state.category === key ? 'is-active' : ''}" href="shop.html?category=${key}"><img src="${sample?.image || ''}" alt=""><span>${UI.escapeHTML(A.categories[key].label)}</span></a>`; }).join('')}
+          </nav>
+          <button class="category-strip-next" type="button" aria-label="Scroll to more categories" data-category-next>${UI.ICONS.chevronRight || '›'}</button>
+        </div>
+      </section>
 
       <section class="plp-catalog" aria-labelledby="catalog-heading">
         <h2 class="sr-only" id="catalog-heading">Product catalog</h2>
@@ -254,6 +258,11 @@
         document.querySelector('.category-navigation a').classList.toggle('is-active', state.filters.type.size === 0);
         updateCatalog();
       });
+    });
+
+    document.querySelector('[data-category-next]').addEventListener('click', () => {
+      const strip = document.querySelector('[data-category-strip]');
+      strip.scrollBy({ left: Math.max(180, strip.clientWidth * 0.72), behavior: 'smooth' });
     });
 
     document.querySelector('[data-open-controls]').addEventListener('click', (event) => openCatalogControls(event.currentTarget));
