@@ -31,7 +31,7 @@
 
   const getBaseProducts = () => {
     const search = state.search.trim().toLowerCase();
-    const source = search || state.category === 'all' ? A.products : A.productsFor(state.category);
+    const source = (search || state.category === 'all' ? A.products : A.productsFor(state.category)).filter(product => product.id !== 'cb2601');
     if (!search) return source;
     return source.filter((product) =>
       [product.name, product.categoryLabel, product.type, product.color, product.material, product.badge]
@@ -66,26 +66,24 @@
     main.innerHTML = `
       <section class="plp-intro">
         <p class="eyebrow">PATELIS CLOTHING / SHOP</p>
-        <h1>${state.search ? `Search: “${UI.escapeHTML(state.search)}”` : UI.escapeHTML(config.label)}</h1>
+        <h1>${state.search ? `Search: “${UI.escapeHTML(state.search)}”` : (state.category === 'all' ? 'SHOP ALL' : UI.escapeHTML(config.label))}</h1>
         <p>${state.search ? 'Stuff that matched your search.' : collectionCopy(state.category)}</p>
       </section>
 
+      <div class="shop-category-heading"><span>SHOP BY CATEGORY</span><p>Choose a category to filter the pieces.</p></div>
       <nav class="category-navigation category-navigation--editorial" aria-label="Shop categories">
-        <a class="${state.category === 'all' ? 'is-active' : ''}" href="shop.html">All pieces</a>
-        ${validCategories.map(key => { const sample = A.productsFor(key)[0]; return `<a class="${state.category === key ? 'is-active' : ''}" href="shop.html?category=${key}"><img src="${sample?.image || ''}" alt=""><span>${UI.escapeHTML(A.categories[key].label)}</span><small>${A.categoryCounts[key]} PIECES</small></a>`; }).join('')}
+        <a class="${state.category === 'all' ? 'is-active' : ''}" href="shop.html"><img src="${A.products.find(product => product.id !== 'cb2601')?.image || ''}" alt=""><span>All pieces</span></a>
+        ${validCategories.map(key => { const sample = A.productsFor(key).find(product => product.id !== 'cb2601') || A.productsFor(key)[0]; return `<a class="${state.category === key ? 'is-active' : ''}" href="shop.html?category=${key}"><img src="${sample?.image || ''}" alt=""><span>${UI.escapeHTML(A.categories[key].label)}</span></a>`; }).join('')}
       </nav>
+      <p class="category-scroll-hint" aria-hidden="true"><span>SWIPE TO EXPLORE</span><i></i></p>
 
       <section class="plp-catalog" aria-labelledby="catalog-heading">
         <h2 class="sr-only" id="catalog-heading">Product catalog</h2>
         <div class="product-toolbar" data-product-toolbar>
           <p><span data-result-count>0</span> products</p>
           <div class="product-toolbar__actions">
-            <button type="button" data-open-filters>Filters <span data-filter-count></span>${UI.ICONS.plus}</button>
-            <button type="button" data-open-sort>Sort: <span data-sort-label>${sortLabels[state.sort]}</span>${UI.ICONS.chevron}</button>
-            <div class="density-control" aria-label="Grid density">
-              <button type="button" data-density="standard" class="${state.density === 'standard' ? 'is-active' : ''}" aria-label="Standard grid">${UI.ICONS.grid4}</button>
-              <button type="button" data-density="feature" class="${state.density === 'feature' ? 'is-active' : ''}" aria-label="Large grid">${UI.ICONS.grid2}</button>
-            </div>
+            <button type="button" data-open-controls><span>Sort &amp; Filter</span><span data-filter-count></span>${UI.ICONS.plus}</button>
+            <span class="toolbar-sort-summary" data-sort-label>${sortLabels[state.sort]}</span>
           </div>
         </div>
         <div class="active-filters" data-active-filters hidden></div>
@@ -118,21 +116,14 @@
     const activeCount = Object.values(state.filters).reduce((sum, set) => sum + set.size, 0);
 
     grid.className = `product-grid product-grid--${state.density}`;
-    const campaignIds = new Set(['p264014', 'cb2601', 'p264006']);
-    const ordered = [...visible];
-    const campaignProducts = ordered.filter(item => campaignIds.has(item.id));
-    const regularProducts = ordered.filter(item => !campaignIds.has(item.id));
-    const mixedProducts = [...regularProducts];
-    campaignProducts.forEach((item, index) => {
-      const slot = [2, 9, 16][index] ?? mixedProducts.length;
-      mixedProducts.splice(Math.min(slot, mixedProducts.length), 0, item);
-    });
+    const desktopFeatureSlots = new Set([0, 8, 16, 24]);
+    const mobileFeatureSlots = new Set([4, 11, 18, 25]);
     grid.innerHTML = visible.length
-      ? mixedProducts.map(item => {
-          const card = UI.productCard(item);
-          return campaignIds.has(item.id)
-            ? card.replace('class="product-card', 'class="product-card product-card--campaign')
-            : card;
+      ? visible.map((item, index) => {
+          let card = UI.productCard(item);
+          if (desktopFeatureSlots.has(index)) card = card.replace('class="product-card', 'class="product-card product-card--editorial-desktop');
+          if (mobileFeatureSlots.has(index)) card = card.replace('class="product-card', 'class="product-card product-card--editorial-mobile');
+          return card;
         }).join('')
       : `<div class="empty-results"><h3>No pieces found</h3><p>Nothing matched. Try removing a filter.</p><button class="button button--black" type="button" data-clear-filters>Clear all filters</button></div>`;
 
@@ -169,7 +160,7 @@
     updateCatalog();
   };
 
-  const openFilters = (trigger) => {
+  const openCatalogControls = (trigger) => {
     const products = getBaseProducts();
     const options = {
       color: [...new Set(products.flatMap((p) => (p.variants || [{color:p.color}]).map(v => v.color)))],
@@ -181,6 +172,10 @@
 
     const content = `
       <form class="filter-form" data-filter-form>
+        <section class="catalog-sort-section"><p class="catalog-controls-eyebrow">SORT PRODUCTS</p>
+          ${Object.entries(sortLabels).map(([value, label]) => `<label class="catalog-sort-option"><input type="radio" name="sort" value="${value}" ${state.sort === value ? 'checked' : ''} /><span>${label}</span></label>`).join('')}
+        </section>
+        <p class="catalog-controls-eyebrow catalog-controls-eyebrow--filters">FILTER BY</p>
         ${filterGroup('type', 'Category', options.type, pending.type, products)}
         ${filterGroup('color', 'Color', options.color, pending.color, products, true)}
         ${filterGroup('fit', 'Fit', options.fit, pending.fit, products)}
@@ -191,7 +186,7 @@
         </div>
       </form>`;
 
-    const layer = UI.showDrawer({ title: 'Filters', content, id: 'filters-drawer', extraClass: 'filter-drawer' }, trigger);
+    const layer = UI.showDrawer({ title: 'Sort & Filter', content, id: 'filters-drawer', extraClass: 'filter-drawer' }, trigger);
     const form = layer.querySelector('[data-filter-form]');
 
     layer.querySelectorAll('.filter-accordion__toggle').forEach((button) => {
@@ -212,11 +207,14 @@
     layer.querySelector('[data-reset-pending]').addEventListener('click', () => {
       Object.values(pending).forEach((set) => set.clear());
       form.querySelectorAll('input[type="checkbox"]').forEach((input) => { input.checked = false; });
+      const defaultSort = form.querySelector('input[name="sort"][value="new"]');
+      if (defaultSort) defaultSort.checked = true;
     });
 
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       Object.entries(pending).forEach(([group, set]) => { state.filters[group] = new Set(set); });
+      state.sort = new FormData(form).get('sort') || state.sort;
       state.visible = state.category === 'all' ? A.products.length : 24;
       UI.closeLayer();
       updateCatalog();
@@ -241,21 +239,6 @@
       </div>
     </section>`;
 
-  const openSort = (trigger) => {
-    const content = `
-      <form class="sort-form" data-sort-form>
-        ${Object.entries(sortLabels).map(([value, label]) => `<label><input type="radio" name="sort" value="${value}" ${state.sort === value ? 'checked' : ''} /><span>${label}</span></label>`).join('')}
-        <button class="button button--black button--full" type="submit">Apply</button>
-      </form>`;
-    const layer = UI.showModal({ title: 'Sort', content, id: 'sort-modal', extraClass: 'sort-modal' }, trigger);
-    layer.querySelector('[data-sort-form]').addEventListener('submit', (event) => {
-      event.preventDefault();
-      state.sort = new FormData(event.currentTarget).get('sort');
-      state.visible = state.category === 'all' ? A.products.length : 24;
-      UI.closeLayer();
-      updateCatalog();
-    });
-  };
 
   const wireShop = () => {
     document.querySelectorAll('[data-category-type]').forEach((button) => {
@@ -273,8 +256,7 @@
       });
     });
 
-    document.querySelector('[data-open-filters]').addEventListener('click', (event) => openFilters(event.currentTarget));
-    document.querySelector('[data-open-sort]').addEventListener('click', (event) => openSort(event.currentTarget));
+    document.querySelector('[data-open-controls]').addEventListener('click', (event) => openCatalogControls(event.currentTarget));
     document.querySelector('[data-load-more]').addEventListener('click', () => {
       state.visible += 24;
       updateCatalog();
