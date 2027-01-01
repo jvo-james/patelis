@@ -71,9 +71,27 @@
       </section>
 
       <nav class="category-navigation category-navigation--editorial" aria-label="Shop categories">
-        <a class="${state.category === 'all' ? 'is-active' : ''}" href="shop.html">All pieces</a>
-        ${validCategories.map(key => { const sample = A.productsFor(key)[0]; return `<a class="${state.category === key ? 'is-active' : ''}" href="shop.html?category=${key}"><img src="${sample?.image || ''}" alt=""><span>${UI.escapeHTML(A.categories[key].label)}</span><small>${A.categoryCounts[key]} PIECES</small></a>`; }).join('')}
+        ${validCategories.map(key => {
+          const sample = A.productsFor(key).find(product => product.image) || A.products[0];
+          return `<a class="${state.category === key ? 'is-active' : ''}" href="shop.html?category=${key}">
+            <span class="category-navigation__image"><img src="${UI.escapeHTML(sample?.image || '')}" alt="" loading="lazy"></span>
+            <span class="category-navigation__name">${UI.escapeHTML(A.categories[key].label)}</span>
+          </a>`;
+        }).join('')}
       </nav>
+
+      <section class="shop-feature-stage" aria-label="Featured PATELIS product">
+        ${(() => {
+          const featureProduct = (state.category === 'all'
+            ? A.products.find(product => product.feature && product.image)
+            : A.productsFor(state.category).find(product => product.image)) || A.products[0];
+          return `<a class="shop-feature-stage__image" href="product.html?id=${encodeURIComponent(featureProduct.id)}" aria-label="View ${UI.escapeHTML(featureProduct.name)}">
+            <img src="${UI.escapeHTML(featureProduct.image)}" alt="${UI.escapeHTML(featureProduct.name)}" fetchpriority="high">
+            <span class="shop-feature-stage__copy"><small>FEATURED PIECE</small><strong>${UI.escapeHTML(featureProduct.name)}</strong><em>Discover the piece</em></span>
+          </a>`;
+        })()}
+        <button class="shop-feature-stage__filter" type="button" data-open-filters>${UI.ICONS.plus}<span>Filters</span></button>
+      </section>
 
       <section class="plp-catalog" aria-labelledby="catalog-heading">
         <h2 class="sr-only" id="catalog-heading">Product catalog</h2>
@@ -118,22 +136,8 @@
     const activeCount = Object.values(state.filters).reduce((sum, set) => sum + set.size, 0);
 
     grid.className = `product-grid product-grid--${state.density}`;
-    const campaignIds = new Set(['p264014', 'cb2601', 'p264006']);
-    const ordered = [...visible];
-    const campaignProducts = ordered.filter(item => campaignIds.has(item.id));
-    const regularProducts = ordered.filter(item => !campaignIds.has(item.id));
-    const mixedProducts = [...regularProducts];
-    campaignProducts.forEach((item, index) => {
-      const slot = [2, 9, 16][index] ?? mixedProducts.length;
-      mixedProducts.splice(Math.min(slot, mixedProducts.length), 0, item);
-    });
     grid.innerHTML = visible.length
-      ? mixedProducts.map(item => {
-          const card = UI.productCard(item);
-          return campaignIds.has(item.id)
-            ? card.replace('class="product-card', 'class="product-card product-card--campaign')
-            : card;
-        }).join('')
+      ? visible.map(item => UI.productCard(item)).join('')
       : `<div class="empty-results"><h3>No pieces found</h3><p>Nothing matched. Try removing a filter.</p><button class="button button--black" type="button" data-clear-filters>Clear all filters</button></div>`;
 
     document.querySelector('[data-result-count]').textContent = products.length.toLocaleString();
@@ -273,7 +277,7 @@
       });
     });
 
-    document.querySelector('[data-open-filters]').addEventListener('click', (event) => openFilters(event.currentTarget));
+    document.querySelectorAll('[data-open-filters]').forEach((button) => button.addEventListener('click', (event) => openFilters(event.currentTarget)));
     document.querySelector('[data-open-sort]').addEventListener('click', (event) => openSort(event.currentTarget));
     document.querySelector('[data-load-more]').addEventListener('click', () => {
       state.visible += 24;
