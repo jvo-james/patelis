@@ -1343,3 +1343,6 @@ body[data-page="shop"] .product-card--editorial-desktop .product-card__price{fon
  .patelis-hero__video{width:100%;height:100%;object-fit:cover}
  .latest-drop-video{height:78svh;min-height:75svh;max-height:none}
 }
+
+/* Keep the product image visible below the sticky header after a colour change. */
+.product-gallery__stage { scroll-margin-top: 92px; }

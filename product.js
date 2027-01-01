@@ -266,6 +266,13 @@
     const gallery = document.querySelector('.product-gallery');
     gallery.innerHTML = galleryMarkup(state.galleryImages);
     bindGallery();
+    requestAnimationFrame(() => {
+      const imageStage = document.querySelector('.product-gallery__stage');
+      if (imageStage) imageStage.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'start'
+      });
+    });
     document.querySelectorAll('[data-product-variant]').forEach(item => {
       item.classList.toggle('is-selected', item === swatch);
       item.setAttribute('aria-checked', String(item === swatch));

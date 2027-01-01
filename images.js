@@ -102,6 +102,15 @@
   "images/polo-shirts-continuation.jpeg": "images/polo-shirts-continuation.jpeg",
   "images/p264003-black-back.jpeg": "images/p264003-black-back.jpeg",
   "shippingPackaging": "https://images.unsplash.com/photo-1607082349566-187342175e2f?auto=format&fit=crop&w=1000&q=80",
+  "images/p264006-black.jpeg": "images/p264006-black.jpeg",
+  "images/p264006-brown.jpeg": "images/p264006-brown.jpeg",
+  "images/p264006-red.jpeg": "images/p264006-red.jpeg",
+  "images/p264006-white.jpeg": "images/p264006-white.jpeg",
+  "images/p264010-ash.jpeg": "images/p264010-ash.jpeg",
+  "images/p264010-black.jpeg": "images/p264010-black.jpeg",
+  "images/p264010-coffee.jpeg": "images/p264010-coffee.jpeg",
+  "images/p264010-red.jpeg": "images/p264010-red.jpeg",
+  "images/p264010-white.jpeg": "images/p264010-white.jpeg",
 };
   const videos = {
     homeHero: 'media/patelis-hero.mp4',
