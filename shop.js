@@ -119,14 +119,7 @@
 
     grid.className = `product-grid product-grid--${state.density}`;
     grid.innerHTML = visible.length
-      ? visible.map((product, index) => {
-          const card = UI.productCard(product);
-          if (index === 5 || index === 15) {
-            const featureProduct = visible[Math.min(index + 1, visible.length - 1)] || product;
-            return card + `<a class="shop-editorial-tile shop-editorial-tile--${index === 5 ? 'wide' : 'portrait'}" href="shop.html?category=${featureProduct.category}"><img src="${featureProduct.image2 || featureProduct.image}" alt="${UI.escapeHTML(featureProduct.categoryLabel)} editorial"><span><small>THE PATELIS EDIT</small><strong>${UI.escapeHTML(featureProduct.categoryLabel)}</strong></span></a>`;
-          }
-          return card;
-        }).join('')
+      ? visible.map(product => UI.productCard(product)).join('')
       : `<div class="empty-results"><h3>No pieces found</h3><p>Nothing matched. Try removing a filter.</p><button class="button button--black" type="button" data-clear-filters>Clear all filters</button></div>`;
 
     document.querySelector('[data-result-count]').textContent = products.length.toLocaleString();

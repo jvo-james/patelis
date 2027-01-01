@@ -15,13 +15,14 @@ const render=()=>{
    <div class="patelis-hero__shade"></div>
    <div class="patelis-hero__content"><p>PATELIS CLOTHING</p><h1>Everyday wear.<br>Distinctly yours.</h1><a href="shop.html" class="hero-shop-link">SHOP THE COLLECTION</a></div>
  </section>
+ <section class="home-model-group"><img src="images/patelis.jpeg" alt="PATELIS models wearing the collection together" loading="lazy"><div><p>THE PATELIS COMMUNITY</p><h2>Made to be<br>worn your way.</h2></div></section>
  <section class="editorial-block editorial-block--polo">
    <a class="editorial-block__image" href="shop.html?category=polo-shirts">${img(polos[0]?.image || M.image('images/logo.jpeg'),'PATELIS polo shirt')}</a>
    <div class="editorial-block__copy"><p>THE POLO COLLECTION</p><h2>A classic,<br>with character.</h2><a href="shop.html?category=polo-shirts">SHOP POLO SHIRTS</a></div>
  </section>
  <section class="editorial-full editorial-full--joggers">
    <a class="editorial-full__media" href="shop.html?category=joggers">${img(joggerImage,'PATELIS joggers collection')}</a>
-   <div class="editorial-full__copy"><p>THE JOGGERS EDIT</p><h2>Comfort, with<br>a point of view.</h2><a href="shop.html?category=joggers">SHOP JOGGERS</a></div>
+   <div class="editorial-full__copy"><p>THE JOGGERS COLLECTION</p><h2>Comfort, with<br>a point of view.</h2><a href="shop.html?category=joggers">SHOP JOGGERS</a></div>
  </section>
  <section class="latest-drop-video">
    <a class="latest-drop-video__link" href="shop.html?sort=new" aria-label="Explore the latest PATELIS drop">

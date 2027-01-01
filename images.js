@@ -90,6 +90,7 @@
   "images/polo-shirts.jpeg": "images/polo-shirts.jpeg",
   "images/patelis.jpeg": "images/patelis.jpeg",
   "images/logo.jpeg": "images/logo.jpeg",
+  "images/patelis-logo.png": "images/patelis-logo.png",
   "images/matching-sets.jpeg": "images/matching-sets.jpeg",
   "images/p264009-black.jpeg": "images/p264009-black.jpeg",
   "images/p264009-brown.jpeg": "images/p264009-brown.jpeg",
@@ -113,7 +114,7 @@
     video(key) { return videos[key] || key; },
     hasImage(key) { return Object.prototype.hasOwnProperty.call(images, key); }
   });
-  const logo = images['images/logo.jpeg'];
+  const logo = images['images/patelis-logo.png'];
   if (logo && typeof document !== 'undefined') {
     document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"], meta[property="og:image"], meta[name="twitter:image"]').forEach(node => node.setAttribute(node.tagName === 'META' ? 'content' : 'href', logo));
   }

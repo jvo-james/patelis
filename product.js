@@ -15,7 +15,7 @@
         <span class="product-gallery__zoom">${UI.ICONS.plus}</span>
       </button>
     </div>
-    ${images.length > 1 ? `<div class="product-gallery__thumbs">${images.map((image,index) => `<button class="product-gallery__thumb ${index===0?'is-active':''}" type="button" data-gallery-thumb-index="${index}" aria-label="Show ${galleryAlt(index)}"><img src="${image}" alt="${galleryAlt(index)}"></button>`).join('')}</div>` : ''}
+    ${images.length > 1 ? `<div class="product-gallery__thumbs">${images.map((image,index) => `<button class="product-gallery__thumb ${index===0?'is-active':''}" type="button" data-gallery-thumb-index="${index}" aria-label="Show ${galleryAlt(index)}"><img src="${image}" alt="${galleryAlt(index)}"><span>${UI.escapeHTML(galleryAlt(index))}</span></button>`).join('')}</div>` : ''}
     <div class="mobile-gallery-pagination" aria-hidden="true"><span data-mobile-gallery-index>1</span> / ${images.length}</div>`;
 
   const bindGallery = () => {
@@ -199,9 +199,9 @@
 
   const openSizeGuide = (trigger) => UI.showModal({
     title: 'Size Guide', id: 'size-guide-modal', content: `
-      <p class="form-intro">The supplied catalogue lists available sizes but does not include verified garment or body measurements. We have not guessed centimetre values.</p>
-      <div class="size-table-wrap"><table class="size-table"><thead><tr><th>Available size</th><th>Measurement</th></tr></thead><tbody>${product.sizes.map(size => `<tr><td>${UI.escapeHTML(size)}</td><td>To be confirmed</td></tr>`).join('')}</tbody></table></div>
-      <p class="size-guide-note">For an exact fit, compare with a garment you own or contact PATELIS for the measured size chart for style ${UI.escapeHTML(product.code)}.</p>`
+      <p class="form-intro">Use this general body-measurement guide as a starting point. Measurements are in centimetres and may vary slightly by fit and style.</p>
+      <div class="size-table-wrap"><table class="size-table"><thead><tr><th>Size</th><th>Chest</th><th>Waist</th><th>Hip</th></tr></thead><tbody><tr><td>S</td><td>88-96</td><td>76-81</td><td>90-96</td></tr><tr><td>M</td><td>96-102</td><td>81-86</td><td>96-102</td></tr><tr><td>L</td><td>102-108</td><td>86-92</td><td>102-108</td></tr><tr><td>XL</td><td>108-116</td><td>92-100</td><td>108-116</td></tr><tr><td>XXL</td><td>116-124</td><td>100-108</td><td>116-124</td></tr></tbody></table></div>
+      <p class="size-guide-note">Measure around the fullest part of your chest and hips and around your natural waist. If you are between sizes, choose the larger size for a more relaxed fit. This is a general guide, not a garment-specific measurement chart.</p>`
   }, trigger);
 
   const openGallery = (startIndex, trigger) => {

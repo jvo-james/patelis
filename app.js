@@ -204,7 +204,7 @@
             <button class="menu-mark" type="button" data-open-mobile-nav aria-label="Open navigation"><span></span><span></span><small>MENU</small></button>
             <button class="icon-button" type="button" data-open-search aria-label="Search">${ICONS.search}</button>
           </div>
-          <a href="index.html" class="brandmark" aria-label="PATELIS CLOTHING home"><span class="brandmark__name">PATELIS</span><span class="brandmark__descriptor">CLOTHING</span></a>
+          <a href="index.html" class="brandmark" aria-label="PATELIS CLOTHING home"><img class="brandmark__logo" src="images/patelis-logo.png" alt="PATELIS CLOTHING" /></a>
           <nav class="desktop-nav" aria-label="Primary navigation">
             ${categories.map(key => `<a href="shop.html?category=${key}" class="nav-link ${activeCategory === key ? 'is-active' : ''}" data-mega="${key}">${A.categories[key].label}</a>`).join('')}
           </nav>
@@ -490,7 +490,7 @@
                 <div class="cart-item__info">
                   <a href="product.html?id=${product.id}">${escapeHTML(product.name)}</a>
                   <p>${escapeHTML(product.color)}${item.size ? ` · Size ${escapeHTML(item.size)}` : ''}</p>
-                  <strong>${A.formatPrice(product.price)}</strong>
+                  <strong>${A.formatPrice(product.price * item.quantity)}</strong>
                   <div class="quantity-control quantity-control--small">
                     <button type="button" data-cart-decrease="${index}" aria-label="Decrease quantity">${ICONS.minus}</button>
                     <span>${item.quantity}</span>
@@ -525,7 +525,7 @@
     $$('[data-cart-remove]').forEach((button) => button.addEventListener('click', () => {
       state.cart.splice(Number(button.dataset.cartRemove), 1); persist(); renderCart(); announce('Item removed from bag.');
     }));
-    $('[data-checkout]')?.addEventListener('click', () => toast('Checkout is a demo for now.'));
+    $('[data-checkout]')?.addEventListener('click', () => { location.href = 'checkout.html'; });
   };
 
   const addToCart = (productId, { size = '', quantity = 1, open = true } = {}) => {
