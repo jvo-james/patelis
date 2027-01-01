@@ -50,7 +50,7 @@
           <p class="tax-note">Final delivery charges and taxes are confirmed at checkout.</p>
 
           <section class="purchase-group color-group" aria-labelledby="color-heading">
-            <div class="purchase-group__heading"><h2 id="color-heading">Color: ${UI.escapeHTML(product.color)}</h2></div>
+            <div class="purchase-group__heading"><h2 id="color-heading">SELECT COLOR</h2></div>
             <div class="color-swatches" role="radiogroup" aria-label="Color">
               ${(product.variants || [{color:product.color,hex:product.colorHex,image:product.image}]).map((variant,index) => `<button class="color-swatch ${variant.color===product.color?'is-selected':''}" type="button" data-product-variant="${variant.image}" data-variant-color="${UI.escapeHTML(variant.color)}" role="radio" aria-checked="${variant.color===product.color}" title="${UI.escapeHTML(variant.color)}" style="--swatch:${variant.hex}"><img src="${variant.image}" alt="" /><span>${UI.escapeHTML(variant.color)}</span></button>`).join('')}
             </div>
@@ -271,7 +271,7 @@
       item.setAttribute('aria-checked', String(item === swatch));
     });
     const heading = document.querySelector('#color-heading');
-    if (heading) heading.textContent = `Color: ${swatch.dataset.variantColor}`;
+    if (heading) heading.textContent = 'SELECT COLOR';
   });
   document.addEventListener('DOMContentLoaded', renderProduct);
 })();

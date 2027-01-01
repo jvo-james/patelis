@@ -163,8 +163,8 @@
           </a>
         </div>
         <div class="product-card__info">
-          <div class="product-card__name-row"><a class="product-card__name" href="product.html?id=${product.id}">${escapeHTML(product.name)}</a><span class="product-card__price">${A.formatPrice(product.price)}</span></div>
-          <p class="product-card__meta">${escapeHTML(product.code || product.categoryLabel)}</p>
+          <a class="product-card__name" href="product.html?id=${product.id}">${escapeHTML(product.name)}</a>
+          <div class="product-card__meta-row"><p class="product-card__meta">${escapeHTML(product.categoryLabel)}</p><span class="product-card__price">${A.formatPrice(product.price)}</span></div>
           <div class="product-card__swatches" aria-label="Available colours">${swatches}</div>
         </div>
       </article>`;
@@ -535,7 +535,6 @@
     renderCart();
     const product = A.findProduct(productId);
     announce(`${product.name} added to bag.`);
-    toast(`${product.name} added to your bag.`);
     if (open) openLayer($('#cart-layer'), document.activeElement);
   };
 

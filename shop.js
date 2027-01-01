@@ -5,6 +5,7 @@
   const UI = window.THE_SET_UI;
   const params = new URLSearchParams(location.search);
   const validCategories = Object.keys(A.categories);
+  const shuffledCategoryOrder = [...validCategories].sort(() => Math.random() - 0.5);
   const initialCategory = validCategories.includes(params.get('category')) ? params.get('category') : 'all';
 
   const state = {
@@ -55,6 +56,14 @@
       if (state.sort === 'recommended') return Number(b.feature) - Number(a.feature) || b.rating - a.rating;
       return b.createdRank - a.createdRank;
     });
+    if (state.category === 'all' && !state.search && !state.filters.type.size) {
+      const buckets = new Map(shuffledCategoryOrder.map(category => [category, products.filter(product => product.category === category)]));
+      const mixed = [];
+      while ([...buckets.values()].some(bucket => bucket.length)) {
+        shuffledCategoryOrder.forEach(category => { const item = buckets.get(category)?.shift(); if (item) mixed.push(item); });
+      }
+      products = mixed;
+    }
     return products;
   };
 
@@ -71,13 +80,14 @@
       </section>
 
       <section class="shop-category-section" aria-label="Shop by category">
-        <div class="shop-category-heading"><span>Women</span><h2>Shop by category</h2></div>
+        <div class="shop-category-heading"><h2>Shop by category</h2></div>
         <div class="category-strip-wrap">
           <nav class="category-navigation category-navigation--editorial" aria-label="Shop categories" data-category-strip>
-            <a class="${state.category === 'all' ? 'is-active' : ''}" href="shop.html"><img src="${A.products.find(product => product.id !== 'cb2601')?.image || ''}" alt=""><span>All pieces</span></a>
+            <a class="${state.category === 'all' ? 'is-active' : ''}" href="shop.html"><img src="images/patelis.jpeg" alt="PATELIS models wearing pieces from the collection"><span>All pieces</span></a>
             ${validCategories.map(key => { const sample = A.productsFor(key).find(product => product.id !== 'cb2601') || A.productsFor(key)[0]; return `<a class="${state.category === key ? 'is-active' : ''}" href="shop.html?category=${key}"><img src="${sample?.image || ''}" alt=""><span>${UI.escapeHTML(A.categories[key].label)}</span></a>`; }).join('')}
           </nav>
-          <button class="category-strip-next" type="button" aria-label="Scroll to more categories" data-category-next>${UI.ICONS.chevronRight || '›'}</button>
+          <button class="category-strip-arrow category-strip-arrow--left" type="button" aria-label="Scroll to previous categories" data-category-prev hidden>${UI.ICONS.chevronLeft || '‹'}</button>
+          <button class="category-strip-arrow category-strip-arrow--right" type="button" aria-label="Scroll to more categories" data-category-next>${UI.ICONS.chevronRight || '›'}</button>
         </div>
       </section>
 
@@ -120,13 +130,16 @@
     const activeCount = Object.values(state.filters).reduce((sum, set) => sum + set.size, 0);
 
     grid.className = `product-grid product-grid--${state.density}`;
-    const desktopFeatureSlots = new Set([0, 8, 16, 24]);
-    const mobileFeatureSlots = new Set([4, 11, 18, 25]);
+    const firstByCategory = new Set();
     grid.innerHTML = visible.length
       ? visible.map((item, index) => {
           let card = UI.productCard(item);
-          if (desktopFeatureSlots.has(index)) card = card.replace('class="product-card', 'class="product-card product-card--editorial-desktop');
-          if (mobileFeatureSlots.has(index)) card = card.replace('class="product-card', 'class="product-card product-card--editorial-mobile');
+          const categoryFeature = state.category === 'all' && !state.search && !firstByCategory.has(item.category);
+          if (categoryFeature) firstByCategory.add(item.category);
+          const desktopFeature = categoryFeature || (state.category !== 'all' && [0, 8, 16, 24].includes(index));
+          const mobileFeature = categoryFeature || (state.category !== 'all' && [4, 11, 18, 25].includes(index));
+          if (desktopFeature) card = card.replace('class="product-card', 'class="product-card product-card--editorial-desktop');
+          if (mobileFeature) card = card.replace('class="product-card', 'class="product-card product-card--editorial-mobile');
           return card;
         }).join('')
       : `<div class="empty-results"><h3>No pieces found</h3><p>Nothing matched. Try removing a filter.</p><button class="button button--black" type="button" data-clear-filters>Clear all filters</button></div>`;
@@ -260,10 +273,20 @@
       });
     });
 
-    document.querySelector('[data-category-next]').addEventListener('click', () => {
-      const strip = document.querySelector('[data-category-strip]');
-      strip.scrollBy({ left: Math.max(180, strip.clientWidth * 0.72), behavior: 'smooth' });
-    });
+    const strip = document.querySelector('[data-category-strip]');
+    const previousArrow = document.querySelector('[data-category-prev]');
+    const nextArrow = document.querySelector('[data-category-next]');
+    const syncCategoryArrows = () => {
+      const maxScroll = Math.max(0, strip.scrollWidth - strip.clientWidth);
+      const canScroll = maxScroll > 3;
+      previousArrow.hidden = !canScroll || strip.scrollLeft <= 3;
+      nextArrow.hidden = !canScroll || strip.scrollLeft >= maxScroll - 3;
+    };
+    previousArrow.addEventListener('click', () => strip.scrollBy({ left: -Math.max(180, strip.clientWidth * 0.72), behavior: 'smooth' }));
+    nextArrow.addEventListener('click', () => strip.scrollBy({ left: Math.max(180, strip.clientWidth * 0.72), behavior: 'smooth' }));
+    strip.addEventListener('scroll', syncCategoryArrows, { passive: true });
+    window.addEventListener('resize', syncCategoryArrows);
+    requestAnimationFrame(syncCategoryArrows);
 
     document.querySelector('[data-open-controls]').addEventListener('click', (event) => openCatalogControls(event.currentTarget));
     document.querySelector('[data-load-more]').addEventListener('click', () => {

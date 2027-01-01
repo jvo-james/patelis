@@ -10,7 +10,7 @@ const render=()=>{
  const poloModelImage=M.image('images/p264014-dark-blue.jpeg');
  main.innerHTML=`
  <section class="patelis-hero">
-   <video class="patelis-hero__video" autoplay muted loop playsinline preload="metadata" aria-label="PATELIS CLOTHING campaign video">
+   <video class="patelis-hero__video" autoplay muted loop playsinline preload="auto" fetchpriority="high" aria-label="PATELIS CLOTHING campaign video">
      <source src="${heroVideo}" type="video/mp4">
    </video>
    <div class="patelis-hero__shade"></div>
@@ -26,7 +26,7 @@ const render=()=>{
  </section>
  <section class="latest-drop-video">
    <a class="latest-drop-video__link" href="shop.html?sort=new" aria-label="Explore the latest PATELIS drop">
-     <video autoplay muted loop playsinline preload="metadata" aria-label="Latest PATELIS collection video"><source src="${dropVideo}" type="video/mp4"></video>
+     <video autoplay muted loop playsinline preload="auto" aria-label="Latest PATELIS collection video"><source src="${dropVideo}" type="video/mp4"></video>
      <span class="latest-drop-video__shade"></span>
      <span class="latest-drop-video__copy"><small>JUST DROPPED</small><strong>The latest<br>from PATELIS.</strong><span class="latest-drop-video__cta">EXPLORE THE LATEST DROP</span></span>
    </a>
