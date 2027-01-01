@@ -130,14 +130,13 @@
     const activeCount = Object.values(state.filters).reduce((sum, set) => sum + set.size, 0);
 
     grid.className = `product-grid product-grid--${state.density}`;
-    const firstByCategory = new Set();
     grid.innerHTML = visible.length
       ? visible.map((item, index) => {
           let card = UI.productCard(item);
-          const categoryFeature = state.category === 'all' && !state.search && !firstByCategory.has(item.category);
-          if (categoryFeature) firstByCategory.add(item.category);
-          const desktopFeature = categoryFeature || (state.category !== 'all' && [0, 8, 16, 24].includes(index));
-          const mobileFeature = categoryFeature || (state.category !== 'all' && [4, 11, 18, 25].includes(index));
+          // Keep the same editorial product-card rhythm on every shop page,
+          // including All Pieces. Only the product selection differs by category.
+          const desktopFeature = [0, 8, 16, 24].includes(index);
+          const mobileFeature = [4, 11, 18, 25].includes(index);
           if (desktopFeature) card = card.replace('class="product-card', 'class="product-card product-card--editorial-desktop');
           if (mobileFeature) card = card.replace('class="product-card', 'class="product-card product-card--editorial-mobile');
           return card;
