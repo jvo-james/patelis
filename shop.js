@@ -75,10 +75,6 @@
         ${validCategories.map(key => { const sample = A.productsFor(key)[0]; return `<a class="${state.category === key ? 'is-active' : ''}" href="shop.html?category=${key}"><img src="${sample?.image || ''}" alt=""><span>${UI.escapeHTML(A.categories[key].label)}</span><small>${A.categoryCounts[key]} PIECES</small></a>`; }).join('')}
       </nav>
 
-      <section class="shop-feature-products" aria-label="Featured PATELIS products">
-        ${['p264014','cb2601','p264006'].map((id, index) => { const item = A.findProduct(id); return item ? `<a class="shop-feature-product shop-feature-product--${index+1}" href="product.html?id=${item.id}"><img src="${item.image}" alt="${UI.escapeHTML(item.name)}" loading="lazy"><span><small>${UI.escapeHTML(item.categoryLabel)}</small><strong>${UI.escapeHTML(item.name)}</strong><em>DISCOVER PRODUCT</em></span></a>` : ''; }).join('')}
-      </section>
-
       <section class="plp-catalog" aria-labelledby="catalog-heading">
         <h2 class="sr-only" id="catalog-heading">Product catalog</h2>
         <div class="product-toolbar" data-product-toolbar>
@@ -122,8 +118,22 @@
     const activeCount = Object.values(state.filters).reduce((sum, set) => sum + set.size, 0);
 
     grid.className = `product-grid product-grid--${state.density}`;
+    const campaignIds = new Set(['p264014', 'cb2601', 'p264006']);
+    const ordered = [...visible];
+    const campaignProducts = ordered.filter(item => campaignIds.has(item.id));
+    const regularProducts = ordered.filter(item => !campaignIds.has(item.id));
+    const mixedProducts = [...regularProducts];
+    campaignProducts.forEach((item, index) => {
+      const slot = [2, 9, 16][index] ?? mixedProducts.length;
+      mixedProducts.splice(Math.min(slot, mixedProducts.length), 0, item);
+    });
     grid.innerHTML = visible.length
-      ? visible.map(product => UI.productCard(product)).join('')
+      ? mixedProducts.map(item => {
+          const card = UI.productCard(item);
+          return campaignIds.has(item.id)
+            ? card.replace('class="product-card', 'class="product-card product-card--campaign')
+            : card;
+        }).join('')
       : `<div class="empty-results"><h3>No pieces found</h3><p>Nothing matched. Try removing a filter.</p><button class="button button--black" type="button" data-clear-filters>Clear all filters</button></div>`;
 
     document.querySelector('[data-result-count]').textContent = products.length.toLocaleString();

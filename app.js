@@ -374,32 +374,27 @@
           <button class="button button--black" type="submit">Continue ${ICONS.arrow}</button>
         </form>
       </section>
-      <footer class="site-footer" id="site-footer-inner">
-        <div class="footer-grid">
-          ${footerColumn('Help', ['Contact us', 'Delivery & returns', 'Track your order', 'Care', 'Book a time'])}
-          ${footerColumn('About', ['About us', 'How we buy things', 'Work with us', 'Notes'])}
-          ${footerColumn('Legal', ['Terms & conditions', 'Privacy', 'Cookies', 'Accessibility', 'Corporate information'])}
-          ${footerColumn('See', ['Find a shop', 'Gifts', 'For regulars', 'New drops', 'Old stuff'])}
+      <footer class="site-footer site-footer--clean" id="site-footer-inner">
+        <div class="footer-social-block">
+          <a class="footer-wordmark" href="index.html" aria-label="PATELIS Clothing home">PATELIS CLOTHING</a>
+          <p>Original pieces. Made to be worn.</p>
+          <nav class="footer-social-icons" aria-label="Follow PATELIS Clothing">
+            <a href="https://instagram.com/patelis_clothing" target="_blank" rel="noopener" aria-label="Instagram"><i class="fa-brands fa-instagram" aria-hidden="true"></i></a>
+            <a href="https://tiktok.com/@patelis_clothing" target="_blank" rel="noopener" aria-label="TikTok"><i class="fa-brands fa-tiktok" aria-hidden="true"></i></a>
+            <a href="https://snapchat.com/add/patelisclothing" target="_blank" rel="noopener" aria-label="Snapchat"><i class="fa-brands fa-snapchat" aria-hidden="true"></i></a>
+            <a href="https://wa.me/233599036077" target="_blank" rel="noopener" aria-label="WhatsApp"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></a>
+          </nav>
         </div>
         <section class="footer-contact-delivery" aria-label="Delivery and contact information">
           <div><h3>Delivery & pickup</h3><p>Nationwide delivery across Ghana and international delivery outside Ghana. Delivery fees depend on destination. Same-day and next-day delivery are available depending on location.</p><p>Showroom pickup: PATELIS Clothing, Oshie Road.</p></div>
-          <div><h3>Get in touch</h3><p><a href="tel:+233599036077">0599036077</a> · <a href="mailto:patelisclothing@gmail.com">patelisclothing@gmail.com</a></p><p>Instagram <a href="https://instagram.com/patelis_clothing" target="_blank" rel="noopener">@patelis_clothing</a> · TikTok <a href="https://tiktok.com/@patelis_clothing" target="_blank" rel="noopener">@patelis_clothing</a> · Snapchat <a href="https://snapchat.com/add/patelisclothing" target="_blank" rel="noopener">patelisclothing</a></p><p>WhatsApp <a href="https://wa.me/233599036077" target="_blank" rel="noopener">0599036077</a></p></div>
+          <div><h3>Get in touch</h3><p><a href="tel:+233599036077">0599036077</a> · <a href="mailto:patelisclothing@gmail.com">patelisclothing@gmail.com</a></p></div>
         </section>
         <div class="footer-bottom">
-          <button class="footer-region" type="button" data-open-region>${ICONS.location}<span>Worldwide / English</span></button>
           <p>© 2027 PATELIS CLOTHING.</p>
           <p class="footer-favorite">Original pieces. Made to be worn.</p>
         </div>
       </footer>
     `;
-
-    $$('.footer-group__toggle').forEach((button) => {
-      button.addEventListener('click', () => {
-        const expanded = button.getAttribute('aria-expanded') === 'true';
-        button.setAttribute('aria-expanded', String(!expanded));
-        button.closest('.footer-group').classList.toggle('is-open', !expanded);
-      });
-    });
 
     $('[data-newsletter-inline]')?.addEventListener('submit', (event) => {
       event.preventDefault();

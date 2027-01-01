@@ -15,7 +15,7 @@
         <span class="product-gallery__zoom">${UI.ICONS.plus}</span>
       </button>
     </div>
-    ${images.length > 1 ? `<div class="product-gallery__thumbs">${images.map((image,index) => `<button class="product-gallery__thumb ${index===0?'is-active':''}" type="button" data-gallery-thumb-index="${index}" aria-label="Show ${galleryAlt(index)}"><img src="${image}" alt="${galleryAlt(index)}"><span>${UI.escapeHTML(state.activeColor)} · ${index === 0 ? 'Front' : index === 1 ? 'Back' : 'Detail'}</span></button>`).join('')}</div>` : ''}
+    ${images.length > 1 ? `<div class="product-gallery__thumbs">${images.map((image,index) => `<button class="product-gallery__thumb ${index===0?'is-active':''}" type="button" data-gallery-thumb-index="${index}" aria-label="Show ${galleryAlt(index)}"><img src="${image}" alt="${galleryAlt(index)}"><span class="product-gallery__thumb-caption"><strong>${UI.escapeHTML(state.activeColor)}</strong><small>${index === 0 ? 'Front' : index === 1 ? 'Back' : 'Detail'}</small></span></button>`).join('')}</div>` : ''}
     <div class="mobile-gallery-pagination" aria-hidden="true"><span data-mobile-gallery-index>1</span> / ${images.length}</div>`;
 
   const bindGallery = () => {
@@ -254,12 +254,7 @@
     });
 
     document.querySelector('[data-add-product]').addEventListener('click', (event) => addProduct(event.currentTarget));
-    document.querySelector('[data-mobile-add]').addEventListener('click', () => {
-      if (requiresSize && !state.size) {
-        document.querySelector('.product-size-fieldset').scrollIntoView({ behavior: 'smooth', block: 'center' });
-        UI.toast('Select a size to continue.');
-      } else addProduct(document.querySelector('[data-add-product]'));
-    });
+    document.querySelector('[data-mobile-add]').addEventListener('click', (event) => addProduct(event.currentTarget));
 
     document.querySelector('[data-product-details]').addEventListener('click', (event) => openProductDetails(event.currentTarget));
     document.querySelector('[data-shipping]').addEventListener('click', (event) => openShipping(event.currentTarget));
@@ -274,6 +269,7 @@
     const swatch = event.target.closest('[data-product-variant]');
     if (!swatch) return;
     const source = swatch.dataset.productVariant;
+    state.activeColor = swatch.dataset.variantColor;
     const back = source.replace(/-front\\.jpeg$/i, '-back.jpeg');
     state.galleryImages = /-front\\.jpeg$/i.test(source) && window.PATELIS_MEDIA?.hasImage(back) ? [source, back] : [source];
     state.galleryIndex = 0;
