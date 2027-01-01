@@ -15,21 +15,11 @@
         <span class="product-gallery__zoom">${UI.ICONS.plus}</span>
       </button>
     </div>
-    ${images.length > 1 ? `<div class="product-gallery__thumbs">${images.map((image,index) => `<button class="product-gallery__thumb ${index===0?'is-active':''}" type="button" data-gallery-thumb-index="${index}" aria-label="Show ${galleryAlt(index)}"><img src="${image}" alt="${galleryAlt(index)}"><span class="product-gallery__thumb-caption"><strong>${UI.escapeHTML(state.activeColor)}</strong><small>${index === 0 ? 'Front' : index === 1 ? 'Back' : 'Detail'}</small></span></button>`).join('')}</div>` : ''}
     <div class="mobile-gallery-pagination" aria-hidden="true"><span data-mobile-gallery-index>1</span> / ${images.length}</div>`;
 
   const bindGallery = () => {
     const gallery = document.querySelector('.product-gallery');
     gallery.querySelector('[data-gallery-image]')?.addEventListener('click', event => openGallery(Number(event.currentTarget.dataset.galleryImage), event.currentTarget));
-    gallery.querySelectorAll('[data-gallery-thumb-index]').forEach(thumb => thumb.addEventListener('click', () => {
-      const index = Number(thumb.dataset.galleryThumbIndex);
-      const mainImage = gallery.querySelector('[data-main-product-image]');
-      mainImage.src = state.galleryImages[index];
-      mainImage.alt = `${product.name}, ${galleryAlt(index)}`;
-      gallery.querySelector('[data-gallery-image]').dataset.galleryImage = String(index);
-      gallery.querySelectorAll('[data-gallery-thumb-index]').forEach(item => item.classList.toggle('is-active', item === thumb));
-      gallery.querySelector('[data-mobile-gallery-index]').textContent = index + 1;
-    }));
   };
 
   const renderProduct = () => {
