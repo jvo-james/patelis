@@ -6,7 +6,8 @@ const render=()=>{
  const main=document.querySelector('#main');
  const joggers=A.productsFor('joggers'), polos=A.productsFor('polo-shirts'), tees=A.productsFor('graphic-tees');
  const heroVideo=M.video('homeHero'), dropVideo=M.video('latestDrop');
- const joggerImage=joggers[0]?.image || M.image('images/joggers.jpeg');
+ const joggerImage=M.image('images/cb2601-grey.jpeg');
+ const poloModelImage=M.image('images/p264014-dark-blue.jpeg');
  main.innerHTML=`
  <section class="patelis-hero">
    <video class="patelis-hero__video" autoplay muted loop playsinline preload="metadata" aria-label="PATELIS CLOTHING campaign video">
@@ -15,9 +16,8 @@ const render=()=>{
    <div class="patelis-hero__shade"></div>
    <div class="patelis-hero__content"><p>PATELIS CLOTHING</p><h1>Everyday wear.<br>Distinctly yours.</h1><a href="shop.html" class="hero-shop-link">SHOP THE COLLECTION</a></div>
  </section>
- <section class="home-model-group"><img src="images/patelis.jpeg" alt="PATELIS models wearing the collection together" loading="lazy"><div><p>THE PATELIS COMMUNITY</p><h2>Made to be<br>worn your way.</h2></div></section>
  <section class="editorial-block editorial-block--polo">
-   <a class="editorial-block__image" href="shop.html?category=polo-shirts">${img(polos[0]?.image || M.image('images/logo.jpeg'),'PATELIS polo shirt')}</a>
+   <a class="editorial-block__image" href="shop.html?category=polo-shirts">${img(poloModelImage,'Model wearing a PATELIS polo shirt')}</a>
    <div class="editorial-block__copy"><p>THE POLO COLLECTION</p><h2>A classic,<br>with character.</h2><a href="shop.html?category=polo-shirts">SHOP POLO SHIRTS</a></div>
  </section>
  <section class="editorial-full editorial-full--joggers">
@@ -34,7 +34,8 @@ const render=()=>{
  <section class="editorial-block editorial-block--graphic">
    <a class="editorial-block__image" href="shop.html?category=graphic-tees">${img(tees[0]?.image || M.image('images/graphic-t-shirts.jpeg'),'PATELIS graphic series')}</a>
    <div class="editorial-block__copy"><p>THE GRAPHIC SERIES</p><h2>Say it without<br>saying much.</h2><a href="shop.html?category=graphic-tees">SHOP GRAPHIC TEES</a></div>
- </section>`;
+ </section>
+ <section class="home-model-group"><img src="images/patelis.jpeg" alt="PATELIS models wearing the collection together" loading="lazy"><div><p>THE PATELIS COMMUNITY</p><h2>Made to be<br>worn your way.</h2></div></section>`;
  document.body.classList.add('home-page');
 };
 document.addEventListener('DOMContentLoaded',render);

@@ -381,6 +381,10 @@
           ${footerColumn('Legal', ['Terms & conditions', 'Privacy', 'Cookies', 'Accessibility', 'Corporate information'])}
           ${footerColumn('See', ['Find a shop', 'Gifts', 'For regulars', 'New drops', 'Old stuff'])}
         </div>
+        <section class="footer-contact-delivery" aria-label="Delivery and contact information">
+          <div><h3>Delivery & pickup</h3><p>Nationwide delivery across Ghana and international delivery outside Ghana. Delivery fees depend on destination. Same-day and next-day delivery are available depending on location.</p><p>Showroom pickup: PATELIS Clothing, Oshie Road.</p></div>
+          <div><h3>Get in touch</h3><p><a href="tel:+233599036077">0599036077</a> · <a href="mailto:patelisclothing@gmail.com">patelisclothing@gmail.com</a></p><p>Instagram <a href="https://instagram.com/patelis_clothing" target="_blank" rel="noopener">@patelis_clothing</a> · TikTok <a href="https://tiktok.com/@patelis_clothing" target="_blank" rel="noopener">@patelis_clothing</a> · Snapchat <a href="https://snapchat.com/add/patelisclothing" target="_blank" rel="noopener">patelisclothing</a></p><p>WhatsApp <a href="https://wa.me/233599036077" target="_blank" rel="noopener">0599036077</a></p></div>
+        </section>
         <div class="footer-bottom">
           <button class="footer-region" type="button" data-open-region>${ICONS.location}<span>Worldwide / English</span></button>
           <p>© 2027 PATELIS CLOTHING.</p>

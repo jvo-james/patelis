@@ -6,7 +6,7 @@
   const params = new URLSearchParams(location.search);
   const product = A.findProduct(params.get('id'));
   const requiresSize = !product.sizes.includes('ONE SIZE');
-  const state = { size: requiresSize ? '' : 'ONE SIZE', quantity: 1, galleryIndex: 0, galleryImages: [...product.images] };
+  const state = { size: requiresSize ? '' : 'ONE SIZE', quantity: 1, galleryIndex: 0, galleryImages: [...product.images], activeColor: product.color };
 
   const galleryMarkup = (images) => `
     <div class="product-gallery__stage">
@@ -15,7 +15,7 @@
         <span class="product-gallery__zoom">${UI.ICONS.plus}</span>
       </button>
     </div>
-    ${images.length > 1 ? `<div class="product-gallery__thumbs">${images.map((image,index) => `<button class="product-gallery__thumb ${index===0?'is-active':''}" type="button" data-gallery-thumb-index="${index}" aria-label="Show ${galleryAlt(index)}"><img src="${image}" alt="${galleryAlt(index)}"><span>${UI.escapeHTML(galleryAlt(index))}</span></button>`).join('')}</div>` : ''}
+    ${images.length > 1 ? `<div class="product-gallery__thumbs">${images.map((image,index) => `<button class="product-gallery__thumb ${index===0?'is-active':''}" type="button" data-gallery-thumb-index="${index}" aria-label="Show ${galleryAlt(index)}"><img src="${image}" alt="${galleryAlt(index)}"><span>${UI.escapeHTML(state.activeColor)} · ${index === 0 ? 'Front' : index === 1 ? 'Back' : 'Detail'}</span></button>`).join('')}</div>` : ''}
     <div class="mobile-gallery-pagination" aria-hidden="true"><span data-mobile-gallery-index>1</span> / ${images.length}</div>`;
 
   const bindGallery = () => {
@@ -70,7 +70,7 @@
             <fieldset class="purchase-group size-fieldset product-size-fieldset">
               <div class="purchase-group__heading"><legend>Select size</legend><button class="text-link-inline" type="button" data-size-guide>Size guide</button></div>
               <div class="size-grid">${product.sizes.map((size, index) => `<label class="${index === product.sizes.length - 1 && product.stock < 8 ? 'is-unavailable' : ''}"><input type="radio" name="product-size" value="${size}" ${index === product.sizes.length - 1 && product.stock < 8 ? 'disabled' : ''} /><span>${size}</span></label>`).join('')}</div>
-              <p class="form-error" data-product-size-error hidden>Please select a size.</p>
+              <p class="form-error" data-product-size-error role="alert" hidden>Please choose a size before adding this item to your bag.</p>
             </fieldset>` : ''}
 
           <div class="stock-row"><span class="stock-dot"></span><span>${product.stock < 6 ? 'Almost gone' : 'Ready to ship'}</span></div>
@@ -132,7 +132,7 @@
       const error = document.querySelector('[data-product-size-error]');
       error.hidden = false;
       document.querySelector('input[name="product-size"]')?.focus();
-      UI.announce('Please select a size.');
+      UI.announce('Please choose a size before adding this item to your bag.');
       document.querySelector('.product-size-fieldset')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }

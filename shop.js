@@ -75,6 +75,10 @@
         ${validCategories.map(key => { const sample = A.productsFor(key)[0]; return `<a class="${state.category === key ? 'is-active' : ''}" href="shop.html?category=${key}"><img src="${sample?.image || ''}" alt=""><span>${UI.escapeHTML(A.categories[key].label)}</span><small>${A.categoryCounts[key]} PIECES</small></a>`; }).join('')}
       </nav>
 
+      <section class="shop-feature-products" aria-label="Featured PATELIS products">
+        ${['p264014','cb2601','p264006'].map((id, index) => { const item = A.findProduct(id); return item ? `<a class="shop-feature-product shop-feature-product--${index+1}" href="product.html?id=${item.id}"><img src="${item.image}" alt="${UI.escapeHTML(item.name)}" loading="lazy"><span><small>${UI.escapeHTML(item.categoryLabel)}</small><strong>${UI.escapeHTML(item.name)}</strong><em>DISCOVER PRODUCT</em></span></a>` : ''; }).join('')}
+      </section>
+
       <section class="plp-catalog" aria-labelledby="catalog-heading">
         <h2 class="sr-only" id="catalog-heading">Product catalog</h2>
         <div class="product-toolbar" data-product-toolbar>
