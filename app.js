@@ -150,11 +150,11 @@
   const productCard = (product, options = {}) => {
     const density = options.compact ? ' product-card--compact' : '';
     const swatches = (product.variants || []).map((variant) => {
-      const back = variant.image.replace(/-front\\.jpeg$/i, '-back.jpeg');
-      const pair = /-front\\.jpeg$/i.test(variant.image) && window.PATELIS_MEDIA?.hasImage(back) ? [variant.image, back] : [variant.image];
+      const back = variant.image.replace(/-front\.jpeg$/i, '-back.jpeg');
+      const pair = /-front\.jpeg$/i.test(variant.image) && window.PATELIS_MEDIA?.hasImage(back) ? [variant.image, back] : [variant.image];
       return `<button class="product-card__swatch ${variant.color === product.color ? 'is-selected' : ''}" type="button" data-card-swatch="${escapeHTML(variant.image)}" data-card-images="${escapeHTML(JSON.stringify(pair))}" data-color-name="${escapeHTML(variant.color)}" aria-label="${escapeHTML(variant.color)}" title="${escapeHTML(variant.color)}" style="--swatch:${variant.hex}"></button>`;
     }).join('');
-    const defaultPair = product.images?.length === 2 && product.images.every(src => /-(front|back)\\.jpeg$/i.test(src)) ? product.images : [product.image];
+    const defaultPair = product.images?.length === 2 && product.images.every(src => /-(front|back)\.jpeg$/i.test(src)) ? product.images : [product.image];
     return `
       <article class="product-card${density}" data-product-id="${product.id}">
         <div class="product-card__media">
@@ -182,15 +182,46 @@
       let index = 0;
       image._patelisRotationTimer = window.setInterval(() => {
         if (!image.isConnected) { window.clearInterval(image._patelisRotationTimer); return; }
-        if (image.closest('.product-card')?.matches(':hover, :focus-within')) return;
         index = (index + 1) % pair.length;
-        image.src = pair[index];
-      }, 3000);
+        const preload = new Image();
+        preload.onload = () => {
+          if (!image.isConnected) return;
+          image.classList.add('is-switching');
+          window.setTimeout(() => {
+            if (!image.isConnected) return;
+            image.src = preload.src;
+            image.classList.remove('is-switching');
+          }, 120);
+        };
+        preload.src = pair[index];
+      }, 2000);
+    });
+  };
+  const rotateFeaturedVariants = (root = document) => {
+    $$('[data-all-pieces-featured="true"]', root).forEach(card => {
+      if (card.dataset.variantRotationReady) return;
+      const image = card.querySelector('.product-card__image--primary');
+      let pair = [];
+      try { pair = JSON.parse(image?.dataset.autoImages || '[]'); } catch {}
+      const swatches = $$('[data-card-swatch]', card);
+      if (!image || pair.length > 1 || swatches.length < 2) return;
+      card.dataset.variantRotationReady = 'true';
+      let index = Math.max(0, swatches.findIndex(button => button.classList.contains('is-selected')));
+      card._patelisVariantTimer = window.setInterval(() => {
+        if (!card.isConnected) { window.clearInterval(card._patelisVariantTimer); return; }
+        index = (index + 1) % swatches.length;
+        const swatch = swatches[index];
+        image.classList.add('is-switching');
+        image.src = swatch.dataset.cardSwatch;
+        image.alt = `${card.querySelector('.product-card__name')?.textContent || 'Product'} in ${swatch.dataset.colorName}`;
+        swatches.forEach(button => button.classList.toggle('is-selected', button === swatch));
+        window.setTimeout(() => image.classList.remove('is-switching'), 180);
+      }, 2000);
     });
   };
   window.PATELIS_rotateCardImages = rotateCardImages;
-  new MutationObserver(() => rotateCardImages()).observe(document.documentElement, { childList: true, subtree: true });
-  document.addEventListener('DOMContentLoaded', () => rotateCardImages());
+  new MutationObserver(() => { rotateCardImages(); rotateFeaturedVariants(); }).observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', () => { rotateCardImages(); rotateFeaturedVariants(); });
 
   const renderHeader = () => {
     const shell = $('#site-shell');
@@ -485,10 +516,10 @@
             const product = A.findProduct(item.productId);
             return `
               <article class="cart-item">
-                <a href="product.html?id=${product.id}" class="cart-item__image"><img src="${product.image}" alt="${escapeHTML(product.name)}" /></a>
+                <a href="product.html?id=${product.id}" class="cart-item__image"><img src="${escapeHTML(item.image || product.image)}" alt="${escapeHTML(product.name)} in ${escapeHTML(item.color || product.color)}" /></a>
                 <div class="cart-item__info">
                   <a href="product.html?id=${product.id}">${escapeHTML(product.name)}</a>
-                  <p>${escapeHTML(product.color)}${item.size ? ` · Size ${escapeHTML(item.size)}` : ''}</p>
+                  <p>${escapeHTML(item.color || product.color)}${item.size ? ` · Size ${escapeHTML(item.size)}` : ''}</p>
                   <strong>${A.formatPrice(product.price * item.quantity)}</strong>
                   <div class="quantity-control quantity-control--small">
                     <button type="button" data-cart-decrease="${index}" aria-label="Decrease quantity">${ICONS.minus}</button>
@@ -527,13 +558,15 @@
     $('[data-checkout]')?.addEventListener('click', () => { location.href = 'checkout.html'; });
   };
 
-  const addToCart = (productId, { size = '', quantity = 1, open = true } = {}) => {
-    const keyMatch = state.cart.find((item) => item.productId === productId && item.size === size);
-    if (keyMatch) keyMatch.quantity += quantity;
-    else state.cart.push({ productId, size, quantity });
+  const addToCart = (productId, { size = '', quantity = 1, open = true, color = '', image = '' } = {}) => {
+    const product = A.findProduct(productId);
+    const selectedColor = color || product.color;
+    const selectedImage = image || product.image;
+    const keyMatch = state.cart.find((item) => item.productId === productId && item.size === size && (item.color || product.color) === selectedColor);
+    if (keyMatch) { keyMatch.quantity += quantity; keyMatch.image = selectedImage; }
+    else state.cart.push({ productId, size, quantity, color: selectedColor, image: selectedImage });
     persist();
     renderCart();
-    const product = A.findProduct(productId);
     announce(`${product.name} added to bag.`);
     if (open) openLayer($('#cart-layer'), document.activeElement);
   };

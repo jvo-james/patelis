@@ -35,7 +35,7 @@ const render=()=>{
    <a class="editorial-block__image" href="shop.html?category=graphic-tees">${img(tees[0]?.image || M.image('images/graphic-t-shirts.jpeg'),'PATELIS graphic series')}</a>
    <div class="editorial-block__copy"><p>THE GRAPHIC SERIES</p><h2>Say it without<br>saying much.</h2><a href="shop.html?category=graphic-tees">SHOP GRAPHIC TEES</a></div>
  </section>
- <section class="home-model-group"><img src="images/patelis.jpeg" alt="PATELIS models wearing the collection together" loading="lazy"><div><p>THE PATELIS COMMUNITY</p><h2>Made to be<br>worn your way.</h2></div></section>`;
+ <a href="shop.html?category=polo-shirts" class="home-model-group home-model-group--link" aria-label="Shop the polo shirts collection"><img src="images/patelis.jpeg" alt="PATELIS models wearing the collection together" loading="lazy"><div><p>THE PATELIS COMMUNITY</p><h2>Made to be<br>worn your way.</h2></div></a>`;
  document.body.classList.add('home-page');
 };
 document.addEventListener('DOMContentLoaded',render);

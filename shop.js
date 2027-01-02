@@ -63,6 +63,10 @@
         shuffledCategoryOrder.forEach(category => { const item = buckets.get(category)?.shift(); if (item) mixed.push(item); });
       }
       products = mixed;
+      // Curated All Pieces opening sequence: polo, joggers, graphic tee, polo, shorts.
+      const leadIds = ['p264001', 'cb2602', '30303', 't262008', 'db26105'];
+      const lead = leadIds.map(id => products.find(item => item.id === id)).filter(Boolean);
+      products = [...lead, ...products.filter(item => !leadIds.includes(item.id))];
     }
     return products;
   };
@@ -139,6 +143,9 @@
           const mobileFeature = [4, 11, 18, 25].includes(index);
           if (desktopFeature) card = card.replace('class="product-card', 'class="product-card product-card--editorial-desktop');
           if (mobileFeature) card = card.replace('class="product-card', 'class="product-card product-card--editorial-mobile');
+          if (state.category === 'all' && index < 5 && !state.search && !state.filters.type.size) {
+            card = card.replace('<article class="product-card', '<article data-all-pieces-featured="true" class="product-card');
+          }
           return card;
         }).join('')
       : `<div class="empty-results"><h3>No pieces found</h3><p>Nothing matched. Try removing a filter.</p><button class="button button--black" type="button" data-clear-filters>Clear all filters</button></div>`;

@@ -1346,3 +1346,25 @@ body[data-page="shop"] .product-card--editorial-desktop .product-card__price{fon
 
 /* Keep the product image visible below the sticky header after a colour change. */
 .product-gallery__stage { scroll-margin-top: 92px; }
+
+
+/* Curated All Pieces media transitions and the home polo collection link. */
+.product-card__image.is-switching { opacity: 0; }
+.product-gallery__stage { position: relative; }
+.product-gallery__nav {
+  position: absolute; z-index: 3; top: 50%; display: grid; place-items: center;
+  width: 42px; height: 42px; padding: 0; border: 1px solid rgba(0,0,0,.22);
+  border-radius: 50%; background: rgba(255,255,255,.9); color: #080808;
+  font-size: 27px; line-height: 1; transform: translateY(-50%);
+  transition: background 180ms ease, color 180ms ease;
+}
+.product-gallery__nav:hover { background: #080808; color: #fff; }
+.product-gallery__nav--prev { left: 16px; }
+.product-gallery__nav--next { right: 16px; }
+.product-gallery__stage [data-main-product-image] { transition: opacity 180ms ease; }
+.product-gallery__stage [data-main-product-image].is-gallery-switching { opacity: .45; }
+.gallery-view-label { margin-left: 10px; color: var(--muted); text-transform: capitalize; }
+.home-model-group--link { display: block; color: inherit; cursor: pointer; }
+.home-model-group--link > img { transition: transform var(--motion-image) var(--ease-media); }
+.home-model-group--link:hover > img { transform: scale(1.012); }
+.home-model-group--link:focus-visible { outline: 2px solid var(--ink); outline-offset: -5px; }

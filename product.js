@@ -9,17 +9,55 @@
   const state = { size: requiresSize ? '' : 'ONE SIZE', quantity: 1, galleryIndex: 0, galleryImages: [...product.images], activeColor: product.color };
 
   const galleryMarkup = (images) => `
-    <div class="product-gallery__stage">
+    <div class="product-gallery__stage" data-gallery-swipe>
       <button class="product-gallery__item" type="button" data-gallery-image="0" aria-label="Open product image">
         <img data-main-product-image src="${images[0]}" alt="${UI.escapeHTML(product.name)}, ${galleryAlt(0)}" fetchpriority="high" decoding="async" />
         <span class="product-gallery__zoom">${UI.ICONS.plus}</span>
       </button>
+      ${images.length > 1 ? `<button class="product-gallery__nav product-gallery__nav--prev" type="button" data-gallery-step="-1" aria-label="Show front image">‹</button><button class="product-gallery__nav product-gallery__nav--next" type="button" data-gallery-step="1" aria-label="Show back image">›</button>` : ''}
     </div>
-    <div class="mobile-gallery-pagination" aria-hidden="true"><span data-mobile-gallery-index>1</span> / ${images.length}</div>`;
+    ${images.length > 1 ? `<div class="mobile-gallery-pagination" aria-live="polite"><span data-mobile-gallery-index>1</span> / ${images.length} <span class="gallery-view-label">${galleryAlt(0)}</span></div>` : ''}`;
+
+  const showGalleryImage = (index) => {
+    if (state.galleryImages.length < 2) return;
+    state.galleryIndex = (index + state.galleryImages.length) % state.galleryImages.length;
+    const image = document.querySelector('[data-main-product-image]');
+    if (image) {
+      image.classList.add('is-gallery-switching');
+      image.src = state.galleryImages[state.galleryIndex];
+      image.alt = `${UI.escapeHTML(product.name)}, ${galleryAlt(state.galleryIndex)}`;
+      requestAnimationFrame(() => image.classList.remove('is-gallery-switching'));
+    }
+    const count = document.querySelector('[data-mobile-gallery-index]');
+    if (count) count.textContent = String(state.galleryIndex + 1);
+    const label = document.querySelector('.gallery-view-label');
+    if (label) label.textContent = galleryAlt(state.galleryIndex);
+    const openButton = document.querySelector('[data-gallery-image]');
+    if (openButton) openButton.dataset.galleryImage = String(state.galleryIndex);
+  };
 
   const bindGallery = () => {
     const gallery = document.querySelector('.product-gallery');
-    gallery.querySelector('[data-gallery-image]')?.addEventListener('click', event => openGallery(Number(event.currentTarget.dataset.galleryImage), event.currentTarget));
+    let suppressTap = false;
+    gallery.querySelector('[data-gallery-image]')?.addEventListener('click', event => {
+      if (suppressTap) { event.preventDefault(); return; }
+      openGallery(Number(event.currentTarget.dataset.galleryImage), event.currentTarget);
+    });
+    gallery.querySelectorAll('[data-gallery-step]').forEach(button => button.addEventListener('click', event => {
+      event.stopPropagation();
+      showGalleryImage(state.galleryIndex + Number(button.dataset.galleryStep));
+    }));
+    const stage = gallery.querySelector('[data-gallery-swipe]');
+    let touchStartX = 0;
+    stage?.addEventListener('touchstart', event => { touchStartX = event.changedTouches[0].clientX; }, { passive: true });
+    stage?.addEventListener('touchend', event => {
+      const delta = event.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(delta) > 45) {
+        suppressTap = true;
+        showGalleryImage(state.galleryIndex + (delta < 0 ? 1 : -1));
+        window.setTimeout(() => { suppressTap = false; }, 350);
+      }
+    }, { passive: true });
   };
 
   const renderProduct = () => {
@@ -130,7 +168,7 @@
     const original = trigger.textContent;
     trigger.textContent = 'Adding...';
     setTimeout(() => {
-      UI.addToCart(product.id, { size: state.size, quantity: state.quantity });
+      UI.addToCart(product.id, { size: state.size, quantity: state.quantity, color: state.activeColor, image: state.galleryImages[0] });
       trigger.disabled = false;
       trigger.textContent = original;
     }, 360);
@@ -260,8 +298,8 @@
     if (!swatch) return;
     const source = swatch.dataset.productVariant;
     state.activeColor = swatch.dataset.variantColor;
-    const back = source.replace(/-front\\.jpeg$/i, '-back.jpeg');
-    state.galleryImages = /-front\\.jpeg$/i.test(source) && window.PATELIS_MEDIA?.hasImage(back) ? [source, back] : [source];
+    const back = source.replace(/-front\.jpeg$/i, '-back.jpeg');
+    state.galleryImages = /-front\.jpeg$/i.test(source) && window.PATELIS_MEDIA?.hasImage(back) ? [source, back] : [source];
     state.galleryIndex = 0;
     const gallery = document.querySelector('.product-gallery');
     gallery.innerHTML = galleryMarkup(state.galleryImages);
