@@ -1349,7 +1349,7 @@ body[data-page="shop"] .product-card--editorial-desktop .product-card__price{fon
 
 
 /* Curated All Pieces media transitions and the home polo collection link. */
-.product-card__image.is-switching { opacity: 0; }
+.product-card__image.is-switching { opacity: .72; transform: scale(1.006); }
 .product-gallery__stage { position: relative; }
 .product-gallery__nav {
   position: absolute; z-index: 3; top: 50%; display: grid; place-items: center;
@@ -1368,3 +1368,10 @@ body[data-page="shop"] .product-card--editorial-desktop .product-card__price{fon
 .home-model-group--link > img { transition: transform var(--motion-image) var(--ease-media); }
 .home-model-group--link:hover > img { transform: scale(1.012); }
 .home-model-group--link:focus-visible { outline: 2px solid var(--ink); outline-offset: -5px; }
+
+/* Calm, staggered storefront image changes: no blank-frame flash. */
+.product-card__image { opacity: 1; transition: opacity 420ms ease, transform 650ms cubic-bezier(.2,.7,.2,1); will-change: opacity; }
+.product-card__image.is-switching { opacity: .68; }
+.home-model-group--link, .home-model-group--link * { color: #fff !important; }
+.home-model-group--link > div { color: #fff !important; }
+@media (prefers-reduced-motion: reduce) { .product-card__image { transition: none !important; } }
