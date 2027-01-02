@@ -174,63 +174,70 @@
   };
 
 
-  // Animate only cards that are actually in view. Each card gets a staggered
-  // start, preloads its next frame, and crossfades without flashing to blank.
-  const rotationObserver = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-      const card = entry.target;
-      if (entry.isIntersecting) startCardRotation(card);
-      else stopCardRotation(card);
-    });
-  }, { rootMargin: '80px 0px', threshold: 0.12 }) : null;
+  // A single storefront rotation queue: only ONE visible product changes at a time.
+  // The queue advances every two seconds and cycles through visible cards in page order.
+  const visibleRotationCards = new Set();
+  let rotationCursor = 0;
+  let rotationQueueTimer = null;
 
-  const stopCardRotation = card => {
-    window.clearTimeout(card._patelisRotationStart);
-    window.clearInterval(card._patelisRotationTimer);
-    card._patelisRotationStart = null;
-    card._patelisRotationTimer = null;
-    card._patelisRotationActive = false;
-  };
-
-  const startCardRotation = card => {
-    if (card._patelisRotationActive) return;
+  const getCardRotation = card => {
     const image = card.querySelector('.product-card__image--primary');
-    if (!image) return;
+    if (!image) return null;
     let pair = [];
     try { pair = JSON.parse(image.dataset.autoImages || '[]'); } catch {}
     const swatches = $$('[data-card-swatch]', card);
-    const variantMode = card.dataset.allPiecesFeatured === 'true' && pair.length < 2 && swatches.length > 1;
-    if (!variantMode && pair.length < 2) return;
-    card._patelisRotationActive = true;
-    let index = variantMode ? Math.max(0, swatches.findIndex(button => button.classList.contains('is-selected'))) : 0;
-    const change = () => {
-      if (!card.isConnected || !card._patelisRotationActive) return;
-      const next = variantMode ? swatches[(index + 1) % swatches.length].dataset.cardSwatch : pair[(index + 1) % pair.length];
-      const preload = new Image();
-      preload.onload = () => {
-        if (!card.isConnected || !card._patelisRotationActive) return;
-        image.classList.add('is-switching');
-        requestAnimationFrame(() => {
-          image.src = preload.src;
-          if (variantMode) {
-            index = (index + 1) % swatches.length;
-            const active = swatches[index];
-            image.alt = `${card.querySelector('.product-card__name')?.textContent || 'Product'} in ${active.dataset.colorName}`;
-            swatches.forEach(button => button.classList.toggle('is-selected', button === active));
-          } else index = (index + 1) % pair.length;
-          window.setTimeout(() => image.classList.remove('is-switching'), 40);
-        });
-      };
-      preload.onerror = () => {};
-      preload.src = next;
-    };
-    // Stagger featured cards so they never all change on the same beat.
-    const order = [...document.querySelectorAll('[data-all-pieces-featured="true"]')].indexOf(card);
-    card._patelisRotationStart = window.setTimeout(() => {
-      if (!card._patelisRotationActive) return;
-      card._patelisRotationTimer = window.setInterval(change, 2000);
-    }, Math.max(0, order) * 520);
+    const featuredVariantMode = card.dataset.allPiecesFeatured === 'true' && pair.length < 2 && swatches.length > 1;
+    if (!featuredVariantMode && pair.length < 2) return null;
+    return { image, pair, swatches, featuredVariantMode };
   };
+
+  const advanceOneVisibleCard = () => {
+    const cards = [...visibleRotationCards].filter(card => card.isConnected && getCardRotation(card));
+    if (!cards.length) return;
+    if (rotationCursor >= cards.length) rotationCursor = 0;
+    const card = cards[rotationCursor++];
+    const data = getCardRotation(card);
+    if (!data) return;
+    const { image, pair, swatches, featuredVariantMode } = data;
+    let index = Number(card.dataset.rotationIndex || 0);
+    if (featuredVariantMode) {
+      const selected = swatches.findIndex(button => button.classList.contains('is-selected'));
+      index = selected >= 0 ? selected : 0;
+    }
+    const nextIndex = featuredVariantMode ? (index + 1) % swatches.length : (index + 1) % pair.length;
+    const nextSrc = featuredVariantMode ? swatches[nextIndex].dataset.cardSwatch : pair[nextIndex];
+    const preload = new Image();
+    preload.onload = () => {
+      if (!card.isConnected || !visibleRotationCards.has(card)) return;
+      // Keep the old frame visible until the next frame is fully loaded.
+      image.classList.add('is-switching');
+      requestAnimationFrame(() => {
+        image.src = preload.src;
+        if (featuredVariantMode) {
+          const active = swatches[nextIndex];
+          image.alt = `${card.querySelector('.product-card__name')?.textContent || 'Product'} in ${active.dataset.colorName}`;
+          swatches.forEach(button => button.classList.toggle('is-selected', button === active));
+        }
+        card.dataset.rotationIndex = String(nextIndex);
+        window.setTimeout(() => image.classList.remove('is-switching'), 420);
+      });
+    };
+    preload.onerror = () => {};
+    preload.src = nextSrc;
+  };
+
+  const ensureRotationQueue = () => {
+    if (!rotationQueueTimer) rotationQueueTimer = window.setInterval(advanceOneVisibleCard, 2000);
+  };
+
+  const rotationObserver = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      const card = entry.target;
+      if (entry.isIntersecting) visibleRotationCards.add(card);
+      else visibleRotationCards.delete(card);
+    });
+    if (visibleRotationCards.size) ensureRotationQueue();
+  }, { rootMargin: '80px 0px', threshold: 0.12 }) : null;
 
   const rotateCardImages = (root = document) => {
     $$('[data-auto-images]', root).forEach(image => {
@@ -238,12 +245,12 @@
       if (!card || card.dataset.rotationObserved) return;
       card.dataset.rotationObserved = 'true';
       if (rotationObserver) rotationObserver.observe(card);
-      else startCardRotation(card);
+      else visibleRotationCards.add(card);
     });
+    if (!rotationObserver && visibleRotationCards.size) ensureRotationQueue();
   };
-  const rotateFeaturedVariants = (root = document) => rotateCardImages(root);
   window.PATELIS_rotateCardImages = rotateCardImages;
-  new MutationObserver(() => { rotateCardImages(); }).observe(document.documentElement, { childList: true, subtree: true });
+  new MutationObserver(() => rotateCardImages()).observe(document.documentElement, { childList: true, subtree: true });
   document.addEventListener('DOMContentLoaded', () => rotateCardImages());
 
   const renderHeader = () => {

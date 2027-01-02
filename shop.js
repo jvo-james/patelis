@@ -63,16 +63,30 @@
         shuffledCategoryOrder.forEach(category => { const item = buckets.get(category)?.shift(); if (item) mixed.push(item); });
       }
       products = mixed;
-      // Editorial All Pieces sequence. Featured pieces are removed from the
-      // regular stream below so no product is repeated in the same grid.
-      const leadIds = ['p264001', 'cb2602', 'p264003', 't262008', 'db26105'];
-      const lead = leadIds.map(id => products.find(item => item.id === id)).filter(Boolean);
-      products = [...lead, ...products.filter(item => !leadIds.includes(item.id))];
+      // Keep the original mixed-category grid and its existing editorial slots.
+      // Place the five requested products into the established large-image positions,
+      // rather than collecting them together at the beginning of the page.
+      const placeAt = (list, id, index) => {
+        const found = list.findIndex(item => item.id === id);
+        if (found < 0) return list;
+        const [item] = list.splice(found, 1);
+        list.splice(Math.min(index, list.length), 0, item);
+        return list;
+      };
+      [['p264001', 0], ['cb2602', 8], ['p264003', 16], ['t262008', 24], ['db26105', 32]]
+        .forEach(([id, index]) => { products = placeAt(products, id, index); });
     } else if (state.category === 'polo-shirts' && !state.search && !state.filters.type.size) {
-      // Keep the polo-shirt editorial sequence aligned with the All Pieces feature.
-      const poloLeadIds = ['p264001', 'p264003', 't262008'];
-      const lead = poloLeadIds.map(id => products.find(item => item.id === id)).filter(Boolean);
-      products = [...lead, ...products.filter(item => !poloLeadIds.includes(item.id))];
+      // Polo page uses the same three polo products in the requested order,
+      // while retaining the page's original product-grid rhythm.
+      const placeAt = (list, id, index) => {
+        const found = list.findIndex(item => item.id === id);
+        if (found < 0) return list;
+        const [item] = list.splice(found, 1);
+        list.splice(Math.min(index, list.length), 0, item);
+        return list;
+      };
+      [['p264001', 0], ['p264003', 8], ['t262008', 16]]
+        .forEach(([id, index]) => { products = placeAt(products, id, index); });
     }
     return products;
   };
@@ -145,19 +159,12 @@
           let card = UI.productCard(item);
           // Keep the same editorial product-card rhythm on every shop page,
           // including All Pieces. Only the product selection differs by category.
-          const desktopFeature = [0, 8, 16, 24].includes(index);
+          const desktopFeature = [0, 8, 16, 24, 32].includes(index);
           const mobileFeature = [4, 11, 18, 25].includes(index);
-          const isAllFeature = state.category === 'all' && index < 5 && !state.search && !state.filters.type.size;
-          const isPoloFeature = state.category === 'polo-shirts' && index < 3 && !state.search && !state.filters.type.size;
-          if (isAllFeature) {
-            card = card.replace('class="product-card', 'class="product-card product-card--editorial-desktop product-card--editorial-mobile');
-            card = card.replace('<article class="product-card', '<article data-all-pieces-featured="true" class="product-card');
-          } else {
-            if (desktopFeature) card = card.replace('class="product-card', 'class="product-card product-card--editorial-desktop');
-            if (mobileFeature) card = card.replace('class="product-card', 'class="product-card product-card--editorial-mobile');
-          }
-          if (isPoloFeature) {
-            card = card.replace('class="product-card', 'class="product-card product-card--editorial-desktop product-card--editorial-mobile');
+          if (desktopFeature) card = card.replace('class="product-card', 'class="product-card product-card--editorial-desktop');
+          if (mobileFeature) card = card.replace('class="product-card', 'class="product-card product-card--editorial-mobile');
+          if ((state.category === 'all' && [0, 8, 16, 24, 32].includes(index) && !state.search && !state.filters.type.size) ||
+              (state.category === 'polo-shirts' && [0, 8, 16].includes(index) && !state.search && !state.filters.type.size)) {
             card = card.replace('<article class="product-card', '<article data-all-pieces-featured="true" class="product-card');
           }
           return card;
